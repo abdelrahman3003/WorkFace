@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:camera/camera.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../models/employee_model.dart';
 import '../services/database_service.dart';
 import '../services/face_service.dart';
 import '../services/sync_service.dart';
@@ -41,7 +41,7 @@ class KioskController extends ChangeNotifier {
   String _statusMessage = 'جاري تشغيل الكاميرا...';
   String get statusMessage => _statusMessage;
 
-  Color _statusColor = Colors.white;
+  Color _statusColor = const Color(0xFF334155);
   Color get statusColor => _statusColor;
 
   bool get hasEmployees => _faceService.hasEmployees;
@@ -49,7 +49,7 @@ class KioskController extends ChangeNotifier {
   Future<void> initialize(List<CameraDescription> cameras) async {
     if (cameras.isEmpty) {
       debugPrint('🔴 KioskController: No cameras available.');
-      _setStatus('لا توجد كاميرا متصلة بالجهاز', Colors.redAccent, autoReset: false);
+      _setStatus('kiosk_no_camera'.tr(), const Color(0xFFDC2626), autoReset: false);
       return;
     }
 
@@ -89,7 +89,7 @@ class KioskController extends ChangeNotifier {
       startAutoDetection();
     } catch (e, st) {
       debugPrint('🔴 KioskController.initialize error: $e\n$st');
-      _setStatus('خطأ في تشغيل النظام: $e', Colors.redAccent, autoReset: false);
+      _setStatus('kiosk_sys_error'.tr(args: [e.toString()]), const Color(0xFFDC2626), autoReset: false);
     }
   }
 
@@ -122,11 +122,11 @@ class KioskController extends ChangeNotifier {
 
   void _updateDefaultPrompt() {
     if (!_faceService.hasEmployees) {
-      _statusMessage = 'لا يوجد موظفون مسجلون';
-      _statusColor = Colors.white70;
+      _statusMessage = 'kiosk_no_employees'.tr();
+      _statusColor = const Color(0xFF64748B);
     } else {
-      _statusMessage = 'انظر إلى الكاميرا لتسجيل البصمة';
-      _statusColor = Colors.white70;
+      _statusMessage = 'kiosk_prompt_look'.tr();
+      _statusColor = const Color(0xFF334155);
     }
     _lastPunchType = null;
   }
@@ -135,7 +135,7 @@ class KioskController extends ChangeNotifier {
   Future<void> punchAttendance() async {
     if (!_isReady || _isBusy) return;
     if (!_faceService.hasEmployees) {
-      _setStatus('لا يوجد موظفون مسجلون', Colors.orangeAccent);
+      _setStatus('kiosk_no_employees'.tr(), const Color(0xFFD97706));
       return;
     }
     if (_cameraController == null || !_cameraController!.value.isInitialized) {
@@ -156,8 +156,8 @@ class KioskController extends ChangeNotifier {
 
       if (!result.isSuccess || result.embedding == null) {
         _setStatus(
-          result.errorMessage ?? 'لم يتم العثور على وجه واضح',
-          Colors.redAccent,
+          result.errorMessage ?? 'kiosk_no_clear_face'.tr(),
+          const Color(0xFFDC2626),
         );
         return;
       }
@@ -166,7 +166,7 @@ class KioskController extends ChangeNotifier {
       final matchResult = _faceService.match(embedding);
 
       if (matchResult == null) {
-        _setStatus('الوجه غير مسجل', Colors.redAccent);
+        _setStatus('kiosk_face_not_reg'.tr(), const Color(0xFFDC2626));
         return;
       }
 
@@ -178,8 +178,8 @@ class KioskController extends ChangeNotifier {
 
       if (punchResult.isSuppressed) {
         _setStatus(
-          'أهلاً ${employee.name}\nتم تسجيل بصمتك مؤخراً',
-          Colors.orangeAccent,
+          'kiosk_punched_recently'.tr(args: [employee.name]),
+          const Color(0xFFD97706),
         );
       } else {
         final now = TimeOfDay.now();
@@ -189,13 +189,13 @@ class KioskController extends ChangeNotifier {
 
         if (punchResult.isCheckIn) {
           _setStatus(
-            'أهلاً ${employee.name} ✓\nتم تسجيل الحضور ($timeStr)',
-            Colors.greenAccent,
+            'kiosk_check_in_success'.tr(args: [employee.name, timeStr]),
+            const Color(0xFF16A34A),
           );
         } else {
           _setStatus(
-            'مع السلامة ${employee.name} 👋\nتم تسجيل الانصراف ($timeStr)',
-            Colors.amberAccent,
+            'kiosk_check_out_success'.tr(args: [employee.name, timeStr]),
+            const Color(0xFFD97706),
           );
         }
       }
@@ -234,7 +234,7 @@ class KioskController extends ChangeNotifier {
       final matchResult = _faceService.match(embedding);
 
       if (matchResult == null) {
-        _setStatus('الوجه غير مسجل', Colors.redAccent);
+        _setStatus('kiosk_face_not_reg'.tr(), const Color(0xFFDC2626));
         await Future.delayed(const Duration(seconds: 3));
         return;
       }
@@ -247,8 +247,8 @@ class KioskController extends ChangeNotifier {
 
       if (punchResult.isSuppressed) {
         _setStatus(
-          'أهلاً ${employee.name}\nتم تسجيل بصمتك مؤخراً',
-          Colors.orangeAccent,
+          'kiosk_punched_recently'.tr(args: [employee.name]),
+          const Color(0xFFD97706),
         );
         await Future.delayed(const Duration(seconds: 3));
       } else {
@@ -259,13 +259,13 @@ class KioskController extends ChangeNotifier {
 
         if (punchResult.isCheckIn) {
           _setStatus(
-            'أهلاً ${employee.name} ✓\nتم تسجيل الحضور ($timeStr)',
-            Colors.greenAccent,
+            'kiosk_check_in_success'.tr(args: [employee.name, timeStr]),
+            const Color(0xFF16A34A),
           );
         } else {
           _setStatus(
-            'مع السلامة ${employee.name} 👋\nتم تسجيل الانصراف ($timeStr)',
-            Colors.amberAccent,
+            'kiosk_check_out_success'.tr(args: [employee.name, timeStr]),
+            const Color(0xFFD97706),
           );
         }
         await Future.delayed(const Duration(seconds: 4));

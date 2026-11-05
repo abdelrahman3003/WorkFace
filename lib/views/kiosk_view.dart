@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:camera/camera.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../controllers/kiosk_controller.dart';
@@ -33,19 +36,38 @@ class _KioskViewState extends State<KioskView> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final screenWidth = size.width;
+    final screenHeight = size.height;
+
+    // Responsive sizing
+    final containerMaxWidth = min(screenWidth * 0.92, 460.0);
+    final maxCameraHeight = (screenHeight * 0.54).clamp(260.0, 480.0);
+    final cameraHeight = min(containerMaxWidth * (4 / 3), maxCameraHeight);
+    final ovalWidth = (containerMaxWidth * 0.52).clamp(160.0, 220.0);
+    final ovalHeight = (ovalWidth * 1.28).clamp(210.0, 280.0);
+    final statusFontSize = (screenWidth * 0.048).clamp(16.0, 21.0);
+
     return Scaffold(
-      backgroundColor: const Color(0xFF121212),
+      backgroundColor: const Color(0xFFF6F8FA),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
-          tooltip: 'العودة للرئيسية',
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A)),
+          tooltip: 'kiosk_back'.tr(),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'تسجيل الحضور والانصراف',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            'kiosk_title'.tr(),
+            style: TextStyle(
+              color: const Color(0xFF0F172A),
+              fontSize: (screenWidth * 0.05).clamp(17.0, 21.0),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ),
         centerTitle: true,
       ),
@@ -54,40 +76,45 @@ class _KioskViewState extends State<KioskView> {
           listenable: _controller,
           builder: (context, _) {
             final cam = _controller.cameraController;
-            final isCameraReady =
-                _controller.isReady && cam != null && cam.value.isInitialized;
 
             return Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
+                padding: EdgeInsets.symmetric(
+                  horizontal: (screenWidth * 0.04).clamp(14.0, 24.0),
+                  vertical: (screenHeight * 0.015).clamp(8.0, 20.0),
+                ),
                 child: Container(
-                  constraints: const BoxConstraints(maxWidth: 500),
+                  constraints: BoxConstraints(maxWidth: containerMaxWidth),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Camera viewfinder
-                      AspectRatio(
-                        aspectRatio: 3 / 4,
+                      // Camera viewfinder (Responsive Height & Clip)
+                      SizedBox(
+                        height: cameraHeight,
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
                             ClipRRect(
                               borderRadius: BorderRadius.circular(24),
-                              child: (isCameraReady && cam != null)
-                                  ? FittedBox(
-                                      fit: BoxFit.cover,
-                                      child: SizedBox(
-                                        width: cam.value.previewSize?.height ?? 1,
-                                        height: cam.value.previewSize?.width ?? 1,
-                                        child: CameraPreview(cam),
+                              child: (cam != null &&
+                                      _controller.isReady &&
+                                      cam.value.isInitialized)
+                                  ? SizedBox.expand(
+                                      child: FittedBox(
+                                        fit: BoxFit.cover,
+                                        child: SizedBox(
+                                          width: cam.value.previewSize?.height ?? 1,
+                                          height: cam.value.previewSize?.width ?? 1,
+                                          child: CameraPreview(cam),
+                                        ),
                                       ),
                                     )
                                   : Container(
-                                      color: const Color(0xFF1E1E1E),
+                                      color: const Color(0xFFE2E8F0),
                                       child: const Center(
                                         child: CircularProgressIndicator(
-                                          color: Colors.tealAccent,
+                                          color: Color(0xFF0D9488),
                                         ),
                                       ),
                                     ),
@@ -95,14 +122,14 @@ class _KioskViewState extends State<KioskView> {
 
                             // Oval face guide overlay with glowing border
                             Container(
-                              width: 220,
-                              height: 280,
+                              width: ovalWidth,
+                              height: ovalHeight,
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(110),
+                                borderRadius: BorderRadius.circular(ovalWidth / 2),
                                 border: Border.all(
                                   color: _controller.isBusy
-                                      ? Colors.tealAccent
-                                      : Colors.tealAccent.withOpacity(0.5),
+                                      ? const Color(0xFF0D9488)
+                                      : const Color(0xFF0D9488).withValues(alpha: 0.6),
                                   width: _controller.isBusy ? 3.5 : 2.5,
                                 ),
                               ),
@@ -111,17 +138,27 @@ class _KioskViewState extends State<KioskView> {
                         ),
                       ),
 
-                      const SizedBox(height: 20),
+                      SizedBox(height: (screenHeight * 0.022).clamp(14.0, 24.0)),
 
-                      // Status feedback message card
+                      // Status feedback message card (Responsive Text & Padding)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: (screenWidth * 0.05).clamp(16.0, 24.0),
+                          vertical: (screenHeight * 0.02).clamp(14.0, 20.0),
+                        ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1E1E1E),
-                          borderRadius: BorderRadius.circular(16),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
                           border: Border.all(
-                            color: _controller.statusColor.withOpacity(0.4),
+                            color: const Color(0xFFE2E8F0),
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 15,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
                         ),
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 250),
@@ -131,7 +168,7 @@ class _KioskViewState extends State<KioskView> {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: _controller.statusColor,
-                              fontSize: 20,
+                              fontSize: statusFontSize,
                               fontWeight: FontWeight.bold,
                               height: 1.35,
                             ),

@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:camera/camera.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../controllers/enrollment_controller.dart';
@@ -43,11 +46,18 @@ class _EnrollmentViewState extends State<EnrollmentView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF121212),
+      backgroundColor: const Color(0xFFF6F8FA),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text('تسجيل موظف جديد لأول مرة'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A)),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Text(
+          'enroll_appbar_title'.tr(),
+          style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.bold),
+        ),
         centerTitle: true,
       ),
       body: SafeArea(
@@ -69,16 +79,35 @@ class _EnrollmentViewState extends State<EnrollmentView> {
   }
 
   Widget _buildInputForm() {
+    final size = MediaQuery.of(context).size;
+    final screenWidth = size.width;
+    final screenHeight = size.height;
+
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28.0),
+        padding: EdgeInsets.symmetric(
+          horizontal: (screenWidth * 0.05).clamp(16.0, 32.0),
+          vertical: (screenHeight * 0.025).clamp(16.0, 32.0),
+        ),
         child: Container(
-          constraints: const BoxConstraints(maxWidth: 500),
-          padding: const EdgeInsets.all(28.0),
+          constraints: BoxConstraints(
+            maxWidth: min(screenWidth * 0.92, 460.0),
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: (screenWidth * 0.07).clamp(18.0, 32.0),
+            vertical: (screenHeight * 0.04).clamp(20.0, 36.0),
+          ),
           decoration: BoxDecoration(
-            color: const Color(0xFF1E1E1E),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white12),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
           child: Form(
             key: _formKey,
@@ -86,46 +115,67 @@ class _EnrollmentViewState extends State<EnrollmentView> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(
-                  Icons.badge_outlined,
-                  size: 64,
-                  color: Colors.tealAccent,
+                Center(
+                  child: Container(
+                    width: (screenWidth * 0.2).clamp(65.0, 85.0),
+                    height: (screenWidth * 0.2).clamp(65.0, 85.0),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0D9488).withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.badge_outlined,
+                      size: (screenWidth * 0.1).clamp(36.0, 46.0),
+                      color: const Color(0xFF0D9488),
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'تسجيل موظف جديد',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                SizedBox(height: (screenHeight * 0.02).clamp(14.0, 22.0)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'enroll_title'.tr(),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: (screenWidth * 0.055).clamp(18.0, 24.0),
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF0F172A),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'أدخل رقم الموظف (ID) فقط، وسيتم التقاط بصمة الوجه تلقائياً',
+                Text(
+                  'enroll_subtitle'.tr(),
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: Colors.white60),
+                  style: TextStyle(
+                    fontSize: (screenWidth * 0.036).clamp(12.5, 15.0),
+                    color: const Color(0xFF64748B),
+                    height: 1.3,
+                  ),
                 ),
-                const SizedBox(height: 28),
+                SizedBox(height: (screenHeight * 0.03).clamp(18.0, 28.0)),
                 TextFormField(
                   controller: _idController,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
+                  style: TextStyle(
+                    color: const Color(0xFF0F172A),
+                    fontSize: (screenWidth * 0.05).clamp(17.0, 22.0),
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.2,
                   ),
                   keyboardType: TextInputType.text,
                   decoration: InputDecoration(
-                    labelText: 'رقم الموظف / Employee ID',
-                    labelStyle: const TextStyle(color: Colors.white70),
-                    prefixIcon: const Icon(Icons.pin, color: Colors.tealAccent),
-                    hintText: 'مثال: 101 أو EMP-05',
-                    hintStyle: const TextStyle(color: Colors.white30, fontSize: 14),
+                    labelText: 'enroll_id_label'.tr(),
+                    labelStyle: TextStyle(
+                      color: const Color(0xFF64748B),
+                      fontSize: (screenWidth * 0.036).clamp(12.0, 15.0),
+                    ),
+                    prefixIcon: const Icon(Icons.pin, color: Color(0xFF0D9488)),
+                    hintText: 'enroll_id_hint'.tr(),
+                    hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
                     filled: true,
-                    fillColor: const Color(0xFF2A2A2A),
+                    fillColor: const Color(0xFFF1F5F9),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: BorderSide.none,
@@ -133,32 +183,43 @@ class _EnrollmentViewState extends State<EnrollmentView> {
                   ),
                   validator: (val) {
                     if (val == null || val.trim().isEmpty) {
-                      return 'يرجى إدخال رقم الموظف (ID)';
+                      return 'enroll_id_validation'.tr();
                     }
                     return null;
                   },
                 ),
-                const SizedBox(height: 28),
+                SizedBox(height: (screenHeight * 0.03).clamp(18.0, 28.0)),
                 ElevatedButton(
                   onPressed: _onFormSubmit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.tealAccent.shade700,
+                    backgroundColor: const Color(0xFF0D9488),
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    elevation: 0,
+                    padding: EdgeInsets.symmetric(
+                      vertical: (screenHeight * 0.02).clamp(14.0, 18.0),
+                      horizontal: 14.0,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.camera_alt_outlined),
-                      SizedBox(width: 10),
-                      Text(
-                        'متابعة للكشف التلقائي عن الوجه',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                    ],
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.camera_alt_outlined),
+                        const SizedBox(width: 8),
+                        Text(
+                          'enroll_btn_continue'.tr(),
+                          style: TextStyle(
+                            fontSize: (screenWidth * 0.042).clamp(14.0, 18.0),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -170,71 +231,99 @@ class _EnrollmentViewState extends State<EnrollmentView> {
   }
 
   Widget _buildCapturingScreen() {
+    final size = MediaQuery.of(context).size;
+    final screenWidth = size.width;
+    final screenHeight = size.height;
+
     final cam = _controller.cameraController;
-    final isCameraReady = cam != null && cam.value.isInitialized;
+
+    final ovalWidth = (screenWidth * 0.52).clamp(160.0, 240.0);
+    final ovalHeight = (ovalWidth * 1.28).clamp(210.0, 310.0);
 
     return Column(
       children: [
-        // Employee ID badge
+        // Employee ID badge (Responsive & Localized)
         Container(
-          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1E1E1E),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.tealAccent.withOpacity(0.3)),
+          margin: EdgeInsets.symmetric(
+            horizontal: (screenWidth * 0.05).clamp(16.0, 24.0),
+            vertical: 8,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.badge_outlined, color: Colors.tealAccent, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                'رقم الموظف (ID): ${_controller.employeeCode}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                ),
+          padding: EdgeInsets.symmetric(
+            horizontal: (screenWidth * 0.04).clamp(14.0, 20.0),
+            vertical: (screenHeight * 0.012).clamp(8.0, 12.0),
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
               ),
             ],
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.badge_outlined,
+                  color: const Color(0xFF0D9488),
+                  size: (screenWidth * 0.05).clamp(18.0, 22.0),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'enroll_badge_id'.tr(args: [_controller.employeeCode]),
+                  style: TextStyle(
+                    color: const Color(0xFF0F172A),
+                    fontWeight: FontWeight.bold,
+                    fontSize: (screenWidth * 0.045).clamp(15.0, 18.0),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
 
         // Camera viewfinder
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: EdgeInsets.all((screenWidth * 0.04).clamp(12.0, 20.0)),
             child: Stack(
               alignment: Alignment.center,
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(24),
-                  child: (isCameraReady && cam != null)
-                      ? FittedBox(
-                          fit: BoxFit.cover,
-                          child: SizedBox(
-                            width: cam.value.previewSize?.height ?? 1,
-                            height: cam.value.previewSize?.width ?? 1,
-                            child: CameraPreview(cam),
+                  child: (cam != null && cam.value.isInitialized)
+                      ? SizedBox.expand(
+                          child: FittedBox(
+                            fit: BoxFit.cover,
+                            child: SizedBox(
+                              width: cam.value.previewSize?.height ?? 1,
+                              height: cam.value.previewSize?.width ?? 1,
+                              child: CameraPreview(cam),
+                            ),
                           ),
                         )
-                      : const Center(
-                          child: CircularProgressIndicator(color: Colors.tealAccent),
+                      : Container(
+                          color: const Color(0xFFE2E8F0),
+                          child: const Center(
+                            child: CircularProgressIndicator(color: Color(0xFF0D9488)),
+                          ),
                         ),
                 ),
 
                 // Face guide oval overlay with glowing border
                 Container(
-                  width: 240,
-                  height: 310,
+                  width: ovalWidth,
+                  height: ovalHeight,
                   decoration: BoxDecoration(
-                    shape: BoxShape.rectangle,
-                    borderRadius: BorderRadius.circular(120),
+                    borderRadius: BorderRadius.circular(ovalWidth / 2),
                     border: Border.all(
-                      color: _controller.isProcessing
-                          ? Colors.tealAccent
-                          : Colors.tealAccent.withOpacity(0.6),
+                      color: const Color(0xFF0D9488),
                       width: 3.5,
                     ),
                   ),
@@ -244,45 +333,61 @@ class _EnrollmentViewState extends State<EnrollmentView> {
           ),
         ),
 
-        // Bottom Auto-detection status card (Hands-Free, no button needed)
+        // Bottom Auto-detection status card (Responsive & Localized)
         Padding(
-          padding: const EdgeInsets.all(20.0),
+          padding: EdgeInsets.symmetric(
+            horizontal: (screenWidth * 0.05).clamp(16.0, 24.0),
+            vertical: (screenHeight * 0.02).clamp(12.0, 20.0),
+          ),
           child: Container(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.symmetric(
+              horizontal: (screenWidth * 0.04).clamp(14.0, 20.0),
+              vertical: (screenHeight * 0.018).clamp(12.0, 18.0),
+            ),
             decoration: BoxDecoration(
-              color: Colors.tealAccent.withOpacity(0.12),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.tealAccent.withOpacity(0.3)),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (_controller.isProcessing)
                   const SizedBox(
-                    width: 24,
-                    height: 24,
+                    width: 22,
+                    height: 22,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      color: Colors.tealAccent,
+                      color: Color(0xFF0D9488),
                     ),
                   )
                 else
-                  const Icon(
+                  Icon(
                     Icons.face_unlock_rounded,
-                    color: Colors.tealAccent,
-                    size: 28,
+                    color: const Color(0xFF0D9488),
+                    size: (screenWidth * 0.06).clamp(22.0, 28.0),
                   ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 10),
                 Flexible(
-                  child: Text(
-                    _controller.isProcessing
-                        ? 'تم كشف الوجه، جاري حفظ البصمة...'
-                        : 'انظر داخل الإطار، سيتم الالتقاط تلقائياً',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.tealAccent,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _controller.isProcessing
+                          ? 'enroll_processing'.tr()
+                          : 'enroll_capturing_instruction'.tr(),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: const Color(0xFF0D9488),
+                        fontSize: (screenWidth * 0.04).clamp(14.0, 16.0),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
@@ -295,52 +400,86 @@ class _EnrollmentViewState extends State<EnrollmentView> {
   }
 
   Widget _buildCompletedScreen() {
+    final size = MediaQuery.of(context).size;
+    final screenWidth = size.width;
+    final screenHeight = size.height;
+
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32.0),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(
+          horizontal: (screenWidth * 0.06).clamp(20.0, 36.0),
+          vertical: (screenHeight * 0.03).clamp(16.0, 32.0),
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.check_circle_rounded,
-              color: Colors.greenAccent,
-              size: 100,
+              color: const Color(0xFF16A34A),
+              size: (screenWidth * 0.22).clamp(65.0, 95.0),
             ),
-            const SizedBox(height: 24),
-            const Text(
-              'اكتمل التسجيل بنجاح!',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
+            SizedBox(height: (screenHeight * 0.025).clamp(16.0, 26.0)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'enroll_completed_title'.tr(),
+                style: TextStyle(
+                  color: const Color(0xFF0F172A),
+                  fontSize: (screenWidth * 0.062).clamp(20.0, 26.0),
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-            Text(
-              'تم حفظ بصمة الوجه للموظف برقم: "${_controller.employeeCode}". يمكنه الآن تسجيل الحضور تلقائياً بمجرد النظر للكاميرا.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70, fontSize: 16),
+            const SizedBox(height: 10),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Text(
+                'enroll_completed_desc'.tr(args: [_controller.employeeCode]),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: const Color(0xFF64748B),
+                  fontSize: (screenWidth * 0.038).clamp(13.0, 16.0),
+                  height: 1.4,
+                ),
+              ),
             ),
-            const SizedBox(height: 36),
+            SizedBox(height: (screenHeight * 0.04).clamp(24.0, 40.0)),
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop(),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.tealAccent.shade700,
+                backgroundColor: const Color(0xFF0D9488),
                 foregroundColor: Colors.white,
-                minimumSize: const Size(220, 50),
+                minimumSize: Size(min(screenWidth * 0.65, 240.0), 50),
+                elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text(
-                'العودة للشاشة الرئيسية',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'enroll_btn_home'.tr(),
+                  style: TextStyle(
+                    fontSize: (screenWidth * 0.04).clamp(14.0, 16.0),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 12),
             TextButton(
               onPressed: () => _controller.resetForm(),
-              child: const Text('تسجيل موظف آخر'),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'enroll_btn_another'.tr(),
+                  style: TextStyle(
+                    color: const Color(0xFF0D9488),
+                    fontSize: (screenWidth * 0.038).clamp(13.0, 15.0),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             ),
           ],
         ),

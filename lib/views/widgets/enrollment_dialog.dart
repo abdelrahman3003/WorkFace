@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 class EnrollmentDialog extends StatefulWidget {
@@ -31,8 +32,8 @@ class _EnrollmentDialogState extends State<EnrollmentDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text(
-        'تسجيل موظف جديد',
+      title: Text(
+        'enroll_title'.tr(),
         textAlign: TextAlign.right,
       ),
       content: Form(
@@ -43,13 +44,13 @@ class _EnrollmentDialogState extends State<EnrollmentDialog> {
             TextFormField(
               controller: _codeController,
               textAlign: TextAlign.right,
-              decoration: const InputDecoration(
-                labelText: 'الكود الوظيفي',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: 'enroll_id_label'.tr(),
+                border: const OutlineInputBorder(),
               ),
               validator: (val) {
                 if (val == null || val.trim().isEmpty) {
-                  return 'يرجى إدخال الكود الوظيفي';
+                  return 'enroll_id_validation'.tr();
                 }
                 return null;
               },
@@ -58,13 +59,13 @@ class _EnrollmentDialogState extends State<EnrollmentDialog> {
             TextFormField(
               controller: _nameController,
               textAlign: TextAlign.right,
-              decoration: const InputDecoration(
-                labelText: 'الاسم بالكامل',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: 'dialog_emp_name'.tr(),
+                border: const OutlineInputBorder(),
               ),
               validator: (val) {
                 if (val == null || val.trim().isEmpty) {
-                  return 'يرجى إدخال اسم الموظف';
+                  return 'dialog_name_validation'.tr();
                 }
                 return null;
               },
@@ -76,11 +77,11 @@ class _EnrollmentDialogState extends State<EnrollmentDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('إلغاء'),
+          child: Text('dialog_cancel'.tr()),
         ),
         ElevatedButton(
           onPressed: _submit,
-          child: const Text('ابدأ التصوير'),
+          child: Text('dialog_start_capture'.tr()),
         ),
       ],
     );
