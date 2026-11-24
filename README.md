@@ -1,16 +1,41 @@
-# work_face
+# WorkFace - Face Recognition Attendance Kiosk
 
-A new Flutter project.
+WorkFace turns a device into an attendance kiosk: employees check in by looking at the camera, and the app recognizes their face on-device - no cloud round-trip needed.
 
-## Getting Started
+<!-- ## 📸 Screenshots - coming soon -->
 
-This project is a starting point for a Flutter application.
+## ✨ Features
 
-A few resources to get you started if this is your first Flutter project:
+- Face-based employee check-in / check-out
+- On-device face detection and recognition, works offline
+- Face enrollment with camera capture
+- Local attendance log stored on the device
+- Multi-language UI (`easy_localization`)
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## 🛠️ Tech stack
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- **Flutter & Dart**
+- **Camera:** `camera` plugin for live frame capture
+- **Face detection:** Google ML Kit (`google_mlkit_face_detection`)
+- **Face recognition:** TensorFlow Lite (`tflite_flutter`) running a MobileFaceNet model (`assets/mobilefacenet.tflite`) to generate face embeddings
+- **Local database:** `sqflite` for employees and attendance records
+- **Image processing:** `image` package (face cropping before embedding)
+- **Structure:** models / views / controllers / services
+
+## 📁 Project structure
+
+```
+lib/
+├── controllers/
+├── models/
+├── services/      # face detection, embedding, database
+├── views/
+└── main.dart
+```
+
+## 🚀 Getting started
+
+```bash
+flutter pub get
+flutter run
+```
