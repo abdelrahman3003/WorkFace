@@ -34,5 +34,18 @@
   "dialog_cancel": "Cancel",
   "dialog_start_capture": "Start Capture",
   "dialog_emp_name": "Full Name",
-  "dialog_name_validation": "Please enter Employee Name"
+  "dialog_name_validation": "Please enter Employee Name",
+  "enroll_err_duplicate_id": "Employee ID already exists. Please use another ID.",
+  "enroll_duplicate_title": "Face Already Registered!",
+  "enroll_duplicate_desc": "This face is already registered in the system for employee: {} (ID: {}).\nYou cannot register the same face with a new ID.",
+  "enroll_btn_retry": "Try Again",
+  "punch_dialog_check_in_title": "Check-In Recorded",
+  "punch_dialog_check_out_title": "Check-Out Recorded",
+  "punch_dialog_welcome": "Welcome, {}",
+  "punch_dialog_goodbye": "Goodbye, {}",
+  "punch_dialog_emp_id": "Employee ID: {}",
+  "punch_dialog_time": "Time: {}",
+  "punch_dialog_check_in_desc": "Your check-in has been successfully recorded in the system.",
+  "punch_dialog_check_out_desc": "Your check-out has been successfully recorded in the system.",
+  "punch_dialog_btn_another": "Another Operation"
 }

@@ -9,7 +9,7 @@ import '../models/employee_model.dart';
 import '../services/database_service.dart';
 import '../services/face_service.dart';
 
-enum EnrollmentStep { inputForm, capturing, completed }
+enum EnrollmentStep { inputForm, capturing, completed, duplicateFaceError }
 
 class EnrollmentController extends ChangeNotifier {
   final FaceService _faceService;
@@ -25,6 +25,9 @@ class EnrollmentController extends ChangeNotifier {
 
   String _employeeCode = '';
   String get employeeCode => _employeeCode;
+
+  Employee? _duplicateEmployee;
+  Employee? get duplicateEmployee => _duplicateEmployee;
 
   String _statusInstruction = 'اضبط وجهك داخل الإطار ليتم الالتقاط تلقائياً';
   String get statusInstruction => _statusInstruction;
@@ -125,12 +128,28 @@ class EnrollmentController extends ChangeNotifier {
         return;
       }
 
-      // Face successfully auto-detected! Save employee
+      final embedding = result.embedding!;
+
+      // Check if this face already belongs to an existing employee
+      final existingMatch = _faceService.match(embedding);
+      if (existingMatch != null) {
+        _stopAutoCapture();
+        _duplicateEmployee = existingMatch.employee;
+        _currentStep = EnrollmentStep.duplicateFaceError;
+        _isProcessing = false;
+        debugPrint(
+          'EnrollmentController: Duplicate face detected for employee ${existingMatch.employee.code}',
+        );
+        notifyListeners();
+        return;
+      }
+
+      // Face is unique and valid! Save new employee
       _stopAutoCapture();
       final newEmployee = Employee(
         code: _employeeCode,
         name: 'موظف $_employeeCode',
-        embedding: result.embedding!,
+        embedding: embedding,
       );
 
       debugPrint('EnrollmentController: Auto-detected face, saving ${newEmployee.code}...');
@@ -153,11 +172,26 @@ class EnrollmentController extends ChangeNotifier {
     }
   }
 
+  void retryCapture() {
+    _duplicateEmployee = null;
+    _currentStep = EnrollmentStep.capturing;
+    _errorMessage = null;
+    _statusInstruction = 'اضبط وجهك داخل الإطار ليتم الالتقاط تلقائياً';
+    notifyListeners();
+    _startAutoCapture();
+  }
+
+  Future<bool> isEmployeeCodeExists(String code) async {
+    final emp = await DatabaseService.instance.getEmployee(code.trim());
+    return emp != null;
+  }
+
   void resetForm() {
     _stopAutoCapture();
     _currentStep = EnrollmentStep.inputForm;
     _errorMessage = null;
     _employeeCode = '';
+    _duplicateEmployee = null;
     _statusInstruction = 'اضبط وجهك داخل الإطار واضغط التقاط';
     notifyListeners();
   }

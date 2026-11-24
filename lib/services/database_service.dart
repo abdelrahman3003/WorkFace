@@ -76,6 +76,18 @@ class DatabaseService {
     return rows.map((r) => Employee.fromMap(r)).toList();
   }
 
+  Future<Employee?> getEmployee(String code) async {
+    final db = await database;
+    final rows = await db.query(
+      'employees',
+      where: 'code = ?',
+      whereArgs: [code],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return Employee.fromMap(rows.first);
+  }
+
   // ---------- Attendance Punch Logs ----------
   /// Detailed punch returning structured punch result (check_in vs check_out)
   /// First punch of the day records 'check_in', subsequent punch records 'check_out',

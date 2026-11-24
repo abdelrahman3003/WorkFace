@@ -6,13 +6,33 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models/employee_model.dart';
 import '../services/database_service.dart';
 import '../services/face_service.dart';
 import '../services/sync_service.dart';
 
+class PunchEvent {
+  final Employee employee;
+  final String punchType; // 'check_in' | 'check_out'
+  final String time;
+  final DateTime timestamp;
+
+  const PunchEvent({
+    required this.employee,
+    required this.punchType,
+    required this.time,
+    required this.timestamp,
+  });
+
+  bool get isCheckIn => punchType == 'check_in';
+  bool get isCheckOut => punchType == 'check_out';
+}
+
 class KioskController extends ChangeNotifier {
   final FaceService _faceService;
   final SyncService _syncService;
+
+  void Function(PunchEvent event)? onPunchSuccess;
 
   KioskController({
     FaceService? faceService,
@@ -187,16 +207,29 @@ class KioskController extends ChangeNotifier {
             '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
         _lastPunchType = punchResult.type;
 
-        if (punchResult.isCheckIn) {
-          _setStatus(
-            'kiosk_check_in_success'.tr(args: [employee.name, timeStr]),
-            const Color(0xFF16A34A),
-          );
+        final event = PunchEvent(
+          employee: employee,
+          punchType: punchResult.type ?? 'check_in',
+          time: timeStr,
+          timestamp: DateTime.now(),
+        );
+
+        stopAutoDetection();
+
+        if (onPunchSuccess != null) {
+          onPunchSuccess!(event);
         } else {
-          _setStatus(
-            'kiosk_check_out_success'.tr(args: [employee.name, timeStr]),
-            const Color(0xFFD97706),
-          );
+          if (punchResult.isCheckIn) {
+            _setStatus(
+              'kiosk_check_in_success'.tr(args: [employee.name, timeStr]),
+              const Color(0xFF16A34A),
+            );
+          } else {
+            _setStatus(
+              'kiosk_check_out_success'.tr(args: [employee.name, timeStr]),
+              const Color(0xFFD97706),
+            );
+          }
         }
       }
     } catch (e, st) {
@@ -257,18 +290,32 @@ class KioskController extends ChangeNotifier {
             '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
         _lastPunchType = punchResult.type;
 
-        if (punchResult.isCheckIn) {
-          _setStatus(
-            'kiosk_check_in_success'.tr(args: [employee.name, timeStr]),
-            const Color(0xFF16A34A),
-          );
+        final event = PunchEvent(
+          employee: employee,
+          punchType: punchResult.type ?? 'check_in',
+          time: timeStr,
+          timestamp: DateTime.now(),
+        );
+
+        stopAutoDetection();
+
+        if (onPunchSuccess != null) {
+          onPunchSuccess!(event);
         } else {
-          _setStatus(
-            'kiosk_check_out_success'.tr(args: [employee.name, timeStr]),
-            const Color(0xFFD97706),
-          );
+          if (punchResult.isCheckIn) {
+            _setStatus(
+              'kiosk_check_in_success'.tr(args: [employee.name, timeStr]),
+              const Color(0xFF16A34A),
+            );
+          } else {
+            _setStatus(
+              'kiosk_check_out_success'.tr(args: [employee.name, timeStr]),
+              const Color(0xFFD97706),
+            );
+          }
+          await Future.delayed(const Duration(seconds: 4));
+          startAutoDetection();
         }
-        await Future.delayed(const Duration(seconds: 4));
       }
     } catch (e, st) {
       debugPrint('🔴 KioskController _onAutoDetectTick error: $e\n$st');
@@ -278,6 +325,13 @@ class KioskController extends ChangeNotifier {
       }
       _isBusy = false;
     }
+  }
+
+  void resumeAfterPunch() {
+    _isBusy = false;
+    _updateDefaultPrompt();
+    notifyListeners();
+    startAutoDetection();
   }
 
   Future<void> reload() async {

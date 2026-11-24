@@ -34,5 +34,18 @@
   "dialog_cancel": "إلغاء",
   "dialog_start_capture": "ابدأ التصوير",
   "dialog_emp_name": "الاسم بالكامل",
-  "dialog_name_validation": "يرجى إدخال اسم الموظف"
+  "dialog_name_validation": "يرجى إدخال اسم الموظف",
+  "enroll_err_duplicate_id": "رقم الموظف مسجل مسبقاً، يرجى إدخال رقم آخر",
+  "enroll_duplicate_title": "الوجه مسجل مسبقاً!",
+  "enroll_duplicate_desc": "هذا الوجه مسجل مسبقاً في النظام للموظف: {} (رقم: {}).\nلا يمكن تسجيل نفس الوجه برقم موظف جديد.",
+  "enroll_btn_retry": "إعادة المحاولة",
+  "punch_dialog_check_in_title": "تم تسجيل الحضور",
+  "punch_dialog_check_out_title": "تم تسجيل الانصراف",
+  "punch_dialog_welcome": "أهلاً بك، {}",
+  "punch_dialog_goodbye": "مع السلامة، {}",
+  "punch_dialog_emp_id": "رقم الموظف: {}",
+  "punch_dialog_time": "الوقت: {}",
+  "punch_dialog_check_in_desc": "تم تسجيل حركة الحضور بنجاح في النظام.",
+  "punch_dialog_check_out_desc": "تم تسجيل حركة الانصراف بنجاح في النظام.",
+  "punch_dialog_btn_another": "عملية أخرى"
 }

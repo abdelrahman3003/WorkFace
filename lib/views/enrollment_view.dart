@@ -37,9 +37,22 @@ class _EnrollmentViewState extends State<EnrollmentView> {
     super.dispose();
   }
 
-  void _onFormSubmit() {
+  Future<void> _onFormSubmit() async {
     if (_formKey.currentState?.validate() ?? false) {
-      _controller.setEmployeeCode(_idController.text.trim());
+      final code = _idController.text.trim();
+      final exists = await _controller.isEmployeeCodeExists(code);
+      if (!mounted) return;
+      if (exists) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('enroll_err_duplicate_id'.tr()),
+            backgroundColor: const Color(0xFFDC2626),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+      _controller.setEmployeeCode(code);
     }
   }
 
@@ -71,6 +84,8 @@ class _EnrollmentViewState extends State<EnrollmentView> {
                 return _buildCapturingScreen();
               case EnrollmentStep.completed:
                 return _buildCompletedScreen();
+              case EnrollmentStep.duplicateFaceError:
+                return _buildDuplicateFaceScreen();
             }
           },
         ),
@@ -482,6 +497,124 @@ class _EnrollmentViewState extends State<EnrollmentView> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDuplicateFaceScreen() {
+    final size = MediaQuery.of(context).size;
+    final screenWidth = size.width;
+    final screenHeight = size.height;
+    final dup = _controller.duplicateEmployee;
+    final dupName = dup?.name ?? '';
+    final dupCode = dup?.code ?? '';
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(
+          horizontal: (screenWidth * 0.06).clamp(20.0, 36.0),
+          vertical: (screenHeight * 0.03).clamp(16.0, 32.0),
+        ),
+        child: Container(
+          constraints: BoxConstraints(maxWidth: min(screenWidth * 0.92, 460.0)),
+          padding: EdgeInsets.symmetric(
+            horizontal: (screenWidth * 0.06).clamp(20.0, 32.0),
+            vertical: (screenHeight * 0.035).clamp(20.0, 32.0),
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xFFFCA5A5)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: (screenWidth * 0.2).clamp(65.0, 85.0),
+                height: (screenWidth * 0.2).clamp(65.0, 85.0),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEE2E2),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFFF87171), width: 2),
+                ),
+                child: Icon(
+                  Icons.person_off_rounded,
+                  color: const Color(0xFFDC2626),
+                  size: (screenWidth * 0.1).clamp(36.0, 48.0),
+                ),
+              ),
+              SizedBox(height: (screenHeight * 0.02).clamp(14.0, 22.0)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'enroll_duplicate_title'.tr(),
+                  style: TextStyle(
+                    color: const Color(0xFFDC2626),
+                    fontSize: (screenWidth * 0.055).clamp(19.0, 24.0),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'enroll_duplicate_desc'.tr(args: [dupName, dupCode]),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: const Color(0xFF475569),
+                  fontSize: (screenWidth * 0.038).clamp(13.0, 16.0),
+                  height: 1.45,
+                ),
+              ),
+              SizedBox(height: (screenHeight * 0.03).clamp(20.0, 32.0)),
+              ElevatedButton.icon(
+                onPressed: () => _controller.retryCapture(),
+                icon: const Icon(Icons.refresh_rounded, size: 20),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'enroll_btn_retry'.tr(),
+                    style: TextStyle(
+                      fontSize: (screenWidth * 0.04).clamp(14.0, 16.0),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0D9488),
+                  foregroundColor: Colors.white,
+                  minimumSize: Size(min(screenWidth * 0.7, 260.0), 48),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: () => _controller.resetForm(),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'enroll_btn_home'.tr(),
+                    style: TextStyle(
+                      color: const Color(0xFF64748B),
+                      fontSize: (screenWidth * 0.038).clamp(13.0, 15.0),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
