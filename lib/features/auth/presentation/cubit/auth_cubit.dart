@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/constants/app_strings.dart';
 import '../../data/repositories/auth_repository.dart';
 
 enum AuthStatus { idle, loading, success, failure }
@@ -30,7 +31,7 @@ class AuthCubit extends Cubit<AuthState> {
     emit(const AuthState(status: AuthStatus.loading));
     try {
       if (username.trim().isEmpty || password.isEmpty) {
-        throw const FormatException('Username and password are required.');
+        throw const FormatException(AppStrings.usernamePasswordRequired);
       }
       await _repository.login(username: username, password: password, deviceId: deviceId);
       emit(const AuthState(status: AuthStatus.success, isAuthenticated: true));

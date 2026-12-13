@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:kiosk_attendance/features/auth/data/data_sources/token_storage.dart';
+import '../../../../core/constants/app_strings.dart';
 
 class AuthApiDataSource {
   AuthApiDataSource({required Dio dio, required TokenStorage tokenStorage})
@@ -30,7 +31,7 @@ class AuthApiDataSource {
     );
     final token = (response.data as Map<String, dynamic>)['token'] as String?;
     if (token == null || token.isEmpty) {
-      throw StateError('Login response did not contain a token.');
+      throw StateError(AppStrings.tokenMissing);
     }
     await _tokenStorage.saveSession(
         token: token, username: username, deviceId: deviceId);

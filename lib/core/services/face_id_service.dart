@@ -7,6 +7,7 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:image/image.dart' as img;
 import 'package:tflite_flutter/tflite_flutter.dart';
 
+import '../constants/app_strings.dart';
 import '../../features/home/models/employee_face.dart';
 
 class FaceIdService {
@@ -17,13 +18,21 @@ class FaceIdService {
   Interpreter? _interpreter;
   FaceDetector? _detector;
   List<EmployeeFace> _faces = [];
+  bool _channelsFirst = false;
+  int _inputCount = 1;
+  int _outputBatchSize = 1;
 
   Future<void> initialize(List<EmployeeFace> storedFaces) async {
     _interpreter ??= await Interpreter.fromAsset('assets/mobilefacenet.tflite');
+    final inputs = _interpreter!.getInputTensors();
+    final outputs = _interpreter!.getOutputTensors();
+    _inputCount = inputs.length;
+    _channelsFirst = inputs.isNotEmpty && inputs.first.shape.length == 4 && inputs.first.shape[1] == 3;
+    _outputBatchSize = outputs.isNotEmpty && outputs.first.shape.isNotEmpty ? outputs.first.shape.first : 1;
     _detector ??= FaceDetector(
       options: FaceDetectorOptions(
-        performanceMode: FaceDetectorMode.fast,
-        minFaceSize: 0.2,
+        performanceMode: FaceDetectorMode.accurate,
+        minFaceSize: 0.1,
       ),
     );
     _faces = storedFaces;
@@ -35,14 +44,14 @@ class FaceIdService {
       final detector = _detector;
       final interpreter = _interpreter;
       if (detector == null || interpreter == null) {
-        throw StateError('Face ID service is not initialized.');
+        throw StateError(AppStrings.faceServiceNotInitialized);
       }
       final faces =
           await detector.processImage(InputImage.fromFilePath(file.path));
       if (faces.length != 1) {
         throw StateError(faces.isEmpty
-            ? 'No face detected.'
-            : 'Only one face must be visible.');
+            ? AppStrings.noFaceDetected
+            : AppStrings.oneFaceRequired);
       }
       final decoded =
           img.bakeOrientation(img.decodeImage(await file.readAsBytes())!);
@@ -56,20 +65,26 @@ class FaceIdService {
         width: _size,
         height: _size,
       );
-      final input = [
-        List.generate(
-            _size,
-            (row) => List.generate(_size, (column) {
-                  final pixel = face.getPixel(column, row);
-                  return [
-                    (pixel.r - 127.5) / 128,
-                    (pixel.g - 127.5) / 128,
-                    (pixel.b - 127.5) / 128
-                  ];
-                }))
-      ];
-      final output = [List<double>.filled(_outputSize, 0)];
-      interpreter.run(input, output);
+      final Object input = _channelsFirst
+          ? [
+              List.generate(3, (channel) => List.generate(_size, (row) => List.generate(_size, (column) {
+                    final pixel = face.getPixel(column, row);
+                    final value = channel == 0 ? pixel.r : channel == 1 ? pixel.g : pixel.b;
+                    return (value - 127.5) / 128.0;
+                  })))
+            ]
+          : [
+              List.generate(_size, (row) => List.generate(_size, (column) {
+                    final pixel = face.getPixel(column, row);
+                    return [(pixel.r - 127.5) / 128.0, (pixel.g - 127.5) / 128.0, (pixel.b - 127.5) / 128.0];
+                  }))
+            ];
+      final output = List.generate(_outputBatchSize, (_) => List<double>.filled(_outputSize, 0));
+      if (_inputCount > 1) {
+        interpreter.runForMultipleInputs([input, input], {0: output});
+      } else {
+        interpreter.run(input, output);
+      }
       return _normalize(output.first);
     } finally {
       await file.delete().catchError((_) {});

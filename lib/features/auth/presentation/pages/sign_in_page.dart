@@ -2,6 +2,7 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/constants/app_strings.dart';
 import '../cubit/auth_cubit.dart';
 import '../../../home/presentation/pages/home_page.dart';
 
@@ -30,7 +31,7 @@ class _SignInPageState extends State<SignInPage> {
       listener: (context, state) {
         if (state.status == AuthStatus.failure) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.message ?? 'Login failed')),
+            SnackBar(content: Text(state.message ?? AppStrings.loginFailed)),
           );
         }
         if (state.status == AuthStatus.success) {
@@ -66,13 +67,13 @@ class _SignInPageState extends State<SignInPage> {
                       children: [
                         const Icon(Icons.face_retouching_natural_rounded, size: 64, color: Color(0xFF0D9488)),
                         const SizedBox(height: 16),
-                        const Text('Sign in', textAlign: TextAlign.center, style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                        const Text(AppStrings.signIn, textAlign: TextAlign.center, style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
                         const SizedBox(height: 8),
-                        const Text('Sign in to continue', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF64748B))),
+                        const Text(AppStrings.signInToContinue, textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF64748B))),
                         const SizedBox(height: 28),
-                        TextField(controller: _username, decoration: const InputDecoration(labelText: 'Username', prefixIcon: Icon(Icons.person_outline), filled: true, fillColor: Color(0xFFF1F5F9), border: OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(14))))),
+                        TextField(controller: _username, decoration: const InputDecoration(labelText: AppStrings.username, prefixIcon: Icon(Icons.person_outline), filled: true, fillColor: Color(0xFFF1F5F9), border: OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(14))))),
                         const SizedBox(height: 14),
-                        TextField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: 'Password', prefixIcon: Icon(Icons.lock_outline), filled: true, fillColor: Color(0xFFF1F5F9), border: OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(14))))),
+                        TextField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: AppStrings.password, prefixIcon: Icon(Icons.lock_outline), filled: true, fillColor: Color(0xFFF1F5F9), border: OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(14))))),
                         const SizedBox(height: 22),
                         BlocBuilder<AuthCubit, AuthState>(
                           builder: (context, state) {
@@ -83,7 +84,7 @@ class _SignInPageState extends State<SignInPage> {
                                   : () => context.read<AuthCubit>().login(
                                         username: _username.text.trim(),
                                         password: _password.text,
-                                        deviceId: 'face-kiosk',
+                                        deviceId: AppStrings.deviceId,
                                       ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF0D9488),
@@ -103,7 +104,7 @@ class _SignInPageState extends State<SignInPage> {
                                       ),
                                     )
                                   : const Text(
-                                      'Sign in',
+                                      AppStrings.signIn,
                                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                                     ),
                             );
