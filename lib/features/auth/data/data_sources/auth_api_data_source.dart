@@ -1,0 +1,40 @@
+import 'package:dio/dio.dart';
+import 'package:kiosk_attendance/features/auth/data/data_sources/token_storage.dart';
+
+class AuthApiDataSource {
+  AuthApiDataSource({required Dio dio, required TokenStorage tokenStorage})
+      : _dio = dio,
+        _tokenStorage = tokenStorage;
+
+  static const _baseUrl = 'https://api.bsmarthr.com/gw';
+  final Dio _dio;
+  final TokenStorage _tokenStorage;
+
+  Future<void> login({
+    required String username,
+    required String password,
+    required String deviceId,
+  }) async {
+    final response = await _dio.post(
+      '$_baseUrl/UserManagement/Auth',
+      options: Options(headers: {
+        'Content-Type': 'application/json',
+        'language-code': 'ar',
+      }),
+      data: {
+        'userName': username,
+        'password': password,
+        'deviceId': deviceId,
+        'deviceInfo': 'Face ID kiosk',
+      },
+    );
+    final token = (response.data as Map<String, dynamic>)['token'] as String?;
+    if (token == null || token.isEmpty) {
+      throw StateError('Login response did not contain a token.');
+    }
+    await _tokenStorage.saveSession(
+        token: token, username: username, deviceId: deviceId);
+  }
+
+  Future<bool> hasValidSession() => _tokenStorage.hasValidSession();
+}

@@ -1,70 +1,50 @@
 import 'package:camera/camera.dart';
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'views/home_view.dart';
+import 'core/services/dio_client.dart';
+import 'features/auth/data/data_sources/token_storage.dart';
+import 'features/auth/data/data_sources/auth_api_data_source.dart';
+import 'features/auth/data/repositories/auth_repository.dart';
+import 'features/auth/presentation/cubit/auth_cubit.dart';
+import 'features/auth/presentation/pages/sign_in_page.dart';
+import 'features/home/presentation/pages/home_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await EasyLocalization.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-
-  List<CameraDescription> cameras = [];
-  try {
-    cameras = await availableCameras();
-  } catch (e) {
-    debugPrint('Could not retrieve cameras: $e');
-  }
-
-  runApp(
-    EasyLocalization(
-      supportedLocales: const [
-        Locale('ar'),
-        Locale('en'),
-      ],
-      path: 'assets/translations',
-      fallbackLocale: const Locale('ar'),
-      startLocale: const Locale('ar'),
-      child: MyApp(cameras: cameras),
-    ),
+  final cameras = await availableCameras();
+  final dio = DioClient().dio;
+  final repository = AuthRepository(
+    api: AuthApiDataSource(dio: dio, tokenStorage: TokenStorage()),
   );
+  final authCubit = AuthCubit(repository);
+  await authCubit.restoreSession();
+  runApp(App(authCubit: authCubit, cameras: cameras));
 }
 
-class MyApp extends StatelessWidget {
+class App extends StatelessWidget {
+  const App({super.key, required this.authCubit, required this.cameras});
+
+  final AuthCubit authCubit;
   final List<CameraDescription> cameras;
 
-  const MyApp({super.key, required this.cameras});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.teal),
+        home: BlocProvider.value(
+          value: authCubit,
+          child: authCubit.state.isAuthenticated
+              ? _AuthenticatedHome(cameras: cameras)
+              : SignInPage(cameras: cameras),
+        ),
+      );
+}
+
+class _AuthenticatedHome extends StatelessWidget {
+  const _AuthenticatedHome({required this.cameras});
+  final List<CameraDescription> cameras;
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Workface',
-      localizationsDelegates: context.localizationDelegates,
-      supportedLocales: context.supportedLocales,
-      locale: context.locale,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.light,
-        scaffoldBackgroundColor: const Color(0xFFF6F8FA),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF00897B),
-          brightness: Brightness.light,
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          centerTitle: true,
-          iconTheme: IconThemeData(color: Color(0xFF1E293B)),
-          titleTextStyle: TextStyle(
-            color: Color(0xFF1E293B),
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-      home: HomeView(cameras: cameras),
-    );
-  }
+  Widget build(BuildContext context) => HomePage(cameras: cameras);
 }
