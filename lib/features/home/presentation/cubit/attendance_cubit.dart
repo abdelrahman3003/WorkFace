@@ -1,27 +1,56 @@
 import 'dart:async';
+
 import 'package:camera/camera.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
-import '../../../../core/services/face_id_service.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/services/dio_client.dart';
+import '../../../../core/services/face_id_service.dart';
+import '../../../auth/data/data_sources/token_storage.dart';
+import '../../data/data_sources/employee_api_data_source.dart';
+import '../../data/data_sources/employee_cache.dart';
+import '../../data/data_sources/local_attendance_data_source.dart';
 import '../../data/data_sources/local_face_data_source.dart';
 
-enum AttendanceStatus { loading, ready, error }
+enum AttendanceStatus { loading, ready, submitting, success, error }
 
 class AttendanceState {
-  const AttendanceState({this.status = AttendanceStatus.loading, this.camera, this.message, this.resultId});
+  const AttendanceState({
+    this.status = AttendanceStatus.loading,
+    this.camera,
+    this.message,
+    this.resultId,
+    this.employeeName,
+  });
+
   final AttendanceStatus status;
   final CameraController? camera;
   final String? message;
   final String? resultId;
+  final String? employeeName;
 }
 
 class AttendanceCubit extends Cubit<AttendanceState> {
-  AttendanceCubit(this.cameras) : super(const AttendanceState()) {
+  AttendanceCubit(
+    this.cameras, {
+    EmployeeApiDataSource? api,
+    LocalAttendanceDataSource? localAttendance,
+  })  : _api = api ??
+            EmployeeApiDataSource(
+              dio: DioClient().dio,
+              tokenStorage: TokenStorage(),
+            ),
+        _localAttendance = localAttendance ?? LocalAttendanceDataSource(),
+        super(const AttendanceState()) {
     _faceService = FaceIdService();
     initialize();
   }
+
   final List<CameraDescription> cameras;
+  final EmployeeApiDataSource _api;
+  final LocalAttendanceDataSource _localAttendance;
   late final FaceIdService _faceService;
   Timer? _timer;
   bool _busy = false;
@@ -31,18 +60,46 @@ class AttendanceCubit extends Cubit<AttendanceState> {
       emit(const AttendanceState(status: AttendanceStatus.error));
       return;
     }
-    final description = cameras.firstWhere((item) => item.lensDirection == CameraLensDirection.front, orElse: () => cameras.first);
-    final camera = CameraController(description, ResolutionPreset.medium, enableAudio: false);
+    final description = cameras.firstWhere(
+      (item) => item.lensDirection == CameraLensDirection.front,
+      orElse: () => cameras.first,
+    );
+    final camera = CameraController(
+      description,
+      ResolutionPreset.medium,
+      enableAudio: false,
+    );
     try {
       await camera.initialize();
       await camera.lockCaptureOrientation(DeviceOrientation.portraitUp);
-      emit(AttendanceState(status: AttendanceStatus.ready, camera: camera));
+      if (isClosed) {
+        await camera.dispose();
+        return;
+      }
+      if (EmployeeCache.instance.employees.isEmpty) {
+        await EmployeeCache.instance.loadLocal();
+      }
       await _faceService.initialize(await LocalFaceDataSource().readAll());
-      _timer = Timer.periodic(const Duration(seconds: 2), (_) => scan());
+      emit(AttendanceState(status: AttendanceStatus.ready, camera: camera));
+      _startTimer();
     } catch (_) {
       await camera.dispose();
-      emit(const AttendanceState(status: AttendanceStatus.error));
+      if (!isClosed) {
+        emit(const AttendanceState(status: AttendanceStatus.error));
+      }
     }
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 2), (_) => scan());
+  }
+
+  void resumeScanning() {
+    if (isClosed) return;
+    _busy = false;
+    emit(AttendanceState(status: AttendanceStatus.ready, camera: state.camera));
+    _startTimer();
   }
 
   Future<void> scan() async {
@@ -50,16 +107,72 @@ class AttendanceCubit extends Cubit<AttendanceState> {
     if (_busy || camera == null || !camera.value.isInitialized) return;
     _busy = true;
     try {
-      final employeeId = _faceService.match(
+      final matchedId = _faceService.match(
         await _faceService.createFaceId(await camera.takePicture()),
       );
-      if (employeeId == null) {
-        emit(AttendanceState(status: AttendanceStatus.error, camera: camera, message: AppStrings.faceNotRecognized));
-      } else {
-        emit(AttendanceState(status: AttendanceStatus.ready, camera: camera, resultId: employeeId, message: AppStrings.attendanceSuccess));
+      if (matchedId == null) {
+        _timer?.cancel();
+        emit(AttendanceState(
+          status: AttendanceStatus.error,
+          camera: camera,
+          message: AppStrings.faceNotRecognized,
+        ));
+        return;
       }
+
+      final employee = EmployeeCache.instance.findByIdOrCode(matchedId);
+      final numericId = int.tryParse(employee?.id ?? matchedId);
+      if (numericId == null) {
+        _timer?.cancel();
+        emit(AttendanceState(
+          status: AttendanceStatus.error,
+          camera: camera,
+          message: AppStrings.invalidEmployeeId,
+        ));
+        return;
+      }
+
+      _timer?.cancel();
+      emit(AttendanceState(
+        status: AttendanceStatus.submitting,
+        camera: camera,
+        resultId: employee?.code ?? employee?.id ?? matchedId,
+        employeeName: employee?.name,
+      ));
+      await _api.checkIn(
+        employeeId: numericId,
+        timestamp: DateTime.now(),
+      );
+      await _localAttendance.save(
+        employeeId: employee?.id ?? '$numericId',
+        action: 'check_in',
+      );
+
+      emit(AttendanceState(
+        status: AttendanceStatus.success,
+        camera: camera,
+        resultId: employee?.code ?? employee?.id ?? matchedId,
+        employeeName: employee?.name,
+        message: AppStrings.attendanceSuccess,
+      ));
+    } on DioException catch (error) {
+      _timer?.cancel();
+      final data = error.response?.data;
+      final serverMsg = data is Map<String, dynamic>
+          ? (data['message'] ?? data['title'] ?? data['error'])?.toString()
+          : null;
+      emit(AttendanceState(
+        status: AttendanceStatus.error,
+        camera: camera,
+        message: serverMsg ?? error.message ?? AppStrings.failed,
+      ));
     } catch (error) {
-      emit(AttendanceState(status: AttendanceStatus.error, camera: camera, message: error.toString()));
+      _timer?.cancel();
+      emit(AttendanceState(
+        status: AttendanceStatus.error,
+        camera: camera,
+        message: error.toString(),
+      ));
     } finally {
       _busy = false;
     }

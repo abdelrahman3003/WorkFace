@@ -103,6 +103,39 @@ class EmployeeApiDataSource {
     return faces;
   }
 
+  Future<void> checkIn({
+    required int employeeId,
+    required DateTime timestamp,
+  }) async {
+    final token = await _tokenStorage.read();
+    final dayDate =
+        '${timestamp.year}-${timestamp.month.toString().padLeft(2, '0')}-${timestamp.day.toString().padLeft(2, '0')}';
+    final inTime =
+        '${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}:${timestamp.second.toString().padLeft(2, '0')}';
+
+    await _dio.post(
+      'https://api.bsmarthr.com/gw/Attendance/AttendanceEntries',
+      options: Options(headers: {
+        'Content-Type': 'application/json',
+        'language-code': 'ar',
+        'Authorization': 'Bearer $token',
+      }),
+      data: {
+        'employeeId': employeeId,
+        'dayDate': dayDate,
+        'attendanceEntries': [
+          {
+            'id': 0,
+            'inDate': dayDate,
+            'approvedInTime': inTime,
+            'inEntrySource': 1,
+            'outEntrySource': 1,
+          }
+        ],
+      },
+    );
+  }
+
   List<double>? _parseTemplate(String template) {
     try {
       final decoded = jsonDecode(template);

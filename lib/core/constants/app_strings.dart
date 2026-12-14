@@ -19,9 +19,12 @@ class AppStrings {
   static const cameraInitializationFailed = 'Unable to initialize the camera.';
   static const faceNotRecognized = 'Face not recognized.';
   static const attendanceSuccess = 'Attendance recorded successfully.';
+  static const recordingAttendance = 'Recording attendance...';
   static const success = 'Success';
   static const failed = 'Failed';
   static const ok = 'OK';
+  static const back = 'Back';
+  static const anotherEmployee = 'Another Employee';
 
   static const enterEmployeeId = 'Enter Employee ID';
   static const employeeId = 'Employee ID';
