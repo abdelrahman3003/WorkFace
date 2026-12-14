@@ -1,0 +1,307 @@
+import 'package:camera/camera.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/services/face_id_service.dart';
+import '../../data/models/employee.dart';
+import '../cubit/sign_up_cubit.dart';
+import 'attendance_page.dart';
+
+class FaceRegistrationPage extends StatefulWidget {
+  const FaceRegistrationPage({
+    super.key,
+    required this.cameras,
+    required this.employee,
+  });
+
+  final List<CameraDescription> cameras;
+  final Employee employee;
+
+  @override
+  State<FaceRegistrationPage> createState() => _FaceRegistrationPageState();
+}
+
+class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
+  final SignUpCubit _cubit = SignUpCubit();
+  final FaceIdService _faceService = FaceIdService();
+  CameraController? _camera;
+
+  @override
+  void initState() {
+    super.initState();
+    _initCameraAndStart();
+  }
+
+  @override
+  void dispose() {
+    _camera?.dispose();
+    _faceService.dispose();
+    _cubit.close();
+    super.dispose();
+  }
+
+  Future<void> _initCameraAndStart() async {
+    try {
+      if (widget.cameras.isEmpty) {
+        _cubit.setFailure(AppStrings.cameraUnavailable);
+        return;
+      }
+      final description = widget.cameras.firstWhere(
+        (item) => item.lensDirection == CameraLensDirection.front,
+        orElse: () => widget.cameras.first,
+      );
+      final controller = CameraController(
+        description,
+        ResolutionPreset.medium,
+        enableAudio: false,
+      );
+      await controller.initialize();
+      await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      _camera = controller;
+      _cubit.setCapturing();
+      final existingFaces = await _cubit.loadExistingFaces();
+      await _faceService.initialize(existingFaces);
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      if (mounted) {
+        await _capture();
+      }
+    } catch (_) {
+      _cubit.setFailure(AppStrings.faceInitializationFailed);
+    }
+  }
+
+  Future<void> _capture() async {
+    final camera = _camera;
+    if (camera == null || !camera.value.isInitialized) return;
+    _cubit.setCapturing();
+    Object? lastError;
+    for (var attempt = 0; attempt < 5; attempt++) {
+      if (!mounted) return;
+      try {
+        final faceId =
+            await _faceService.createFaceId(await camera.takePicture());
+        final matchedEmployeeId = _faceService.match(faceId);
+        if (matchedEmployeeId != null) {
+          _cubit.setFailure(AppStrings.faceAlreadyRegistered);
+          return;
+        }
+        await _cubit.saveFace(
+          employeeId: widget.employee.id,
+          faceId: faceId,
+        );
+        return;
+      } catch (error) {
+        lastError = error;
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+    }
+    _cubit.setFailure(lastError?.toString() ?? AppStrings.registrationFailed);
+  }
+
+  Future<void> _showSuccessDialog() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        contentPadding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.check_circle_rounded,
+              color: Color(0xFF16A34A),
+              size: 72,
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              AppStrings.faceRegistrationSuccessTitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              AppStrings.faceRegistrationSuccessMessage,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: Color(0xFF64748B),
+              ),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AttendancePage(cameras: widget.cameras),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.login_rounded),
+                label: const Text(AppStrings.checkIn),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0D9488),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final employeeLabel = widget.employee.name?.isNotEmpty == true
+        ? '${widget.employee.name} (${widget.employee.code ?? widget.employee.id})'
+        : 'ID: ${widget.employee.code ?? widget.employee.id}';
+
+    return BlocProvider.value(
+      value: _cubit,
+      child: BlocListener<SignUpCubit, SignUpState>(
+        listener: (context, state) {
+          if (state.status == SignUpStatus.success) {
+            _showSuccessDialog();
+          } else if (state.status == SignUpStatus.failure &&
+              state.message != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message!),
+                backgroundColor: const Color(0xFFDC2626),
+              ),
+            );
+          }
+        },
+        child: BlocBuilder<SignUpCubit, SignUpState>(
+          builder: (context, state) {
+            final isSaving = state.status == SignUpStatus.saving;
+            final isFailed = state.status == SignUpStatus.failure;
+
+            return Scaffold(
+              backgroundColor: const Color(0xFFF6F8FA),
+              appBar: AppBar(
+                title: const Text(AppStrings.registerFaceId),
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+              ),
+              body: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Text(
+                          employeeLabel,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(24),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              if (_camera?.value.isInitialized == true)
+                                SizedBox.expand(child: CameraPreview(_camera!))
+                              else
+                                const ColoredBox(
+                                  color: Color(0xFFE2E8F0),
+                                  child: Center(
+                                      child: CircularProgressIndicator()),
+                                ),
+                              Container(
+                                width: 210,
+                                height: 270,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(105),
+                                  border: Border.all(
+                                    color: const Color(0xFF0D9488),
+                                    width: 3,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      if (isSaving)
+                        const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            SizedBox(width: 10),
+                            Text(
+                              AppStrings.saving,
+                              style: TextStyle(
+                                color: Color(0xFF0D9488),
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        )
+                      else if (isFailed)
+                        ElevatedButton.icon(
+                          onPressed: _capture,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text(AppStrings.captureFaceId),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0D9488),
+                            foregroundColor: Colors.white,
+                          ),
+                        )
+                      else
+                        const Text(
+                          AppStrings.captureFaceId,
+                          style: TextStyle(
+                            color: Color(0xFF0D9488),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

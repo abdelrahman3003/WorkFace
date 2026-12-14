@@ -25,11 +25,21 @@ class AppStrings {
 
   static const enterEmployeeId = 'Enter Employee ID';
   static const employeeId = 'Employee ID';
+  static const employeesList = 'Employees';
+  static const noEmployeesFound = 'No employees found.';
   static const employeeNotFound = 'Employee not found.';
+  static const employeeAlreadyHasFaceId =
+      'This employee already has a registered Face ID.';
   static const continueText = 'Continue';
   static const captureFaceId = 'Capture Face ID';
   static const faceIdRegistered = 'Face ID registered';
+  static const faceAlreadyRegistered = 'This face is already registered to another employee.';
+  static const invalidEmployeeId = 'Invalid employee ID.';
   static const registrationComplete = 'Registration completed successfully';
+  static const faceRegistrationSuccessTitle = 'Registration Successful';
+  static const faceRegistrationSuccessMessage =
+      'Face ID has been registered successfully.';
+  static const checkIn = 'Check In';
   static const goToAttendance = 'Go to Attendance';
   static const registrationFailed = 'Registration failed';
   static const saving = 'Saving...';

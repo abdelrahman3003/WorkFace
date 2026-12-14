@@ -1,12 +1,11 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:kiosk_attendance/core/services/face_id_service.dart';
-import '../../../../core/constants/app_strings.dart';
 
+import '../../../../core/constants/app_strings.dart';
+import '../../data/models/employee.dart';
 import '../cubit/sign_up_cubit.dart';
-import 'attendance_page.dart';
+import 'face_registration_page.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key, required this.cameras});
@@ -19,68 +18,47 @@ class SignUpPage extends StatefulWidget {
 class _SignUpPageState extends State<SignUpPage> {
   final _employeeId = TextEditingController();
   final SignUpCubit _cubit = SignUpCubit();
-  final FaceIdService _faceService = FaceIdService();
-  CameraController? _camera;
+  List<Employee> _employees = const [];
+  Set<String> _registeredEmployeeIds = const {};
+  bool _loadingList = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
 
   @override
   void dispose() {
     _employeeId.dispose();
-    _camera?.dispose();
-    _faceService.dispose();
     _cubit.close();
     super.dispose();
   }
 
-  Future<void> _continue() async {
-    try {
-      final valid = await _cubit.validateEmployee(_employeeId.text.trim());
-      if (!valid) return;
-      if (widget.cameras.isEmpty) {
-        _cubit.emit(const SignUpState(
-          status: SignUpStatus.failure,
-          message: AppStrings.cameraUnavailable,
-        ));
-        return;
-      }
-      final description = widget.cameras.firstWhere(
-        (item) => item.lensDirection == CameraLensDirection.front,
-        orElse: () => widget.cameras.first,
-      );
-      final controller = CameraController(description, ResolutionPreset.medium,
-          enableAudio: false);
-      await controller.initialize();
-      await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
-      if (!mounted) return;
-      _camera = controller;
-      _cubit.emit(const SignUpState(status: SignUpStatus.capturing));
-      await _faceService.initialize(const []);
-      await Future<void>.delayed(const Duration(milliseconds: 800));
-      await _capture();
-    } catch (_) {
-      _cubit.emit(const SignUpState(
-        status: SignUpStatus.failure,
-        message: AppStrings.faceInitializationFailed,
-      ));
-    }
+  Future<void> _loadData() async {
+    final employees = await _cubit.loadEmployees();
+    final faces = await _cubit.loadExistingFaces();
+    if (!mounted) return;
+    setState(() {
+      _employees = employees;
+      _registeredEmployeeIds = faces.map((f) => f.employeeId).toSet();
+      _loadingList = false;
+    });
   }
 
-  Future<void> _capture() async {
-    final camera = _camera;
-    if (camera == null || !camera.value.isInitialized) return;
-    Object? lastError;
-    for (var attempt = 0; attempt < 5; attempt++) {
-      try {
-        final faceId =
-            await _faceService.createFaceId(await camera.takePicture());
-        await _cubit.saveFace(
-            employeeId: _employeeId.text.trim(), faceId: faceId);
-        return;
-      } catch (error) {
-        lastError = error;
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-      }
-    }
-    _cubit.emit(SignUpState(status: SignUpStatus.failure, message: lastError.toString()));
+  Future<void> _onOkPressed() async {
+    final employee =
+        await _cubit.validateEmployeeForRegistration(_employeeId.text.trim());
+    if (!mounted || employee == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FaceRegistrationPage(
+          cameras: widget.cameras,
+          employee: employee,
+        ),
+      ),
+    );
+    await _loadData();
   }
 
   @override
@@ -88,158 +66,144 @@ class _SignUpPageState extends State<SignUpPage> {
         value: _cubit,
         child: BlocListener<SignUpCubit, SignUpState>(
           listener: (context, state) {
-            if (state.status == SignUpStatus.failure ||
-                state.status == SignUpStatus.success) {
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text(state.message ??
-                      (state.status == SignUpStatus.success
-                          ? AppStrings.faceIdRegistered
-                          : AppStrings.registrationFailed))));
+            if (state.status == SignUpStatus.failure && state.message != null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(state.message!),
+                  backgroundColor: const Color(0xFFDC2626),
+                ),
+              );
             }
           },
           child: BlocBuilder<SignUpCubit, SignUpState>(
-            builder: (context, state) => Scaffold(
-              backgroundColor: const Color(0xFFF6F8FA),
-              appBar: AppBar(title: const Text(AppStrings.registerFaceId)),
-              body: SafeArea(
-                child: state.status == SignUpStatus.success
-                    ? _SuccessView(cameras: widget.cameras)
-                    : state.status == SignUpStatus.capturing ||
-                        state.status == SignUpStatus.saving
-                    ? _CaptureView(
-                        camera: _camera,
-                        loading: state.status == SignUpStatus.saving,
-                        onCapture: _capture)
-                    : _EmployeeIdView(
-                        controller: _employeeId,
-                        loading: state.status == SignUpStatus.validating,
-                        message: state.message,
-                        onContinue: _continue),
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-class _EmployeeIdView extends StatelessWidget {
-  const _EmployeeIdView(
-      {required this.controller,
-      required this.loading,
-      required this.message,
-      required this.onContinue});
-  final TextEditingController controller;
-  final bool loading;
-  final String? message;
-  final VoidCallback onContinue;
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Card(
-          margin: const EdgeInsets.all(24),
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.badge_outlined,
-                  size: 64, color: Color(0xFF0D9488)),
-              const SizedBox(height: 16),
-              const Text(AppStrings.enterEmployeeId,
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 24),
-              TextField(
-                  controller: controller,
-                  textAlign: TextAlign.center,
-                  decoration: InputDecoration(
-                      labelText: AppStrings.employeeId,
-                      errorText:
-                          message == AppStrings.employeeNotFound ? message : null)),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                  onPressed: loading ? null : onContinue,
-                  child: loading
-                      ? const CircularProgressIndicator()
-                      : const Text(AppStrings.continueText)),
-            ]),
-          ),
-        ),
-      );
-}
-
-class _CaptureView extends StatelessWidget {
-  const _CaptureView(
-      {required this.camera, required this.loading, required this.onCapture});
-  final CameraController? camera;
-  final bool loading;
-  final VoidCallback onCapture;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: Stack(alignment: Alignment.center, children: [
-                if (camera?.value.isInitialized == true)
-                  CameraPreview(camera!)
-                else
-                  const ColoredBox(
-                      color: Color(0xFFE2E8F0),
-                      child: Center(child: CircularProgressIndicator())),
-                Container(
-                    width: 210,
-                    height: 270,
-                    decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(105),
-                        border: Border.all(
-                            color: const Color(0xFF0D9488), width: 3))),
-              ]),
-            ),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            loading ? AppStrings.saving : AppStrings.captureFaceId,
-            style: const TextStyle(
-              color: Color(0xFF0D9488),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ]),
-      );
-}
-
-class _SuccessView extends StatelessWidget {
-  const _SuccessView({required this.cameras});
-
-  final List<CameraDescription> cameras;
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Card(
-          margin: const EdgeInsets.all(24),
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.check_circle, color: Color(0xFF16A34A), size: 76),
-                const SizedBox(height: 18),
-                const Text(
-                  AppStrings.registrationComplete,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            builder: (context, state) {
+              final isValidating = state.status == SignUpStatus.validating;
+              return Scaffold(
+                backgroundColor: const Color(0xFFF6F8FA),
+                appBar: AppBar(
+                  title: const Text(AppStrings.employeesList),
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
                 ),
-                const SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: () => Navigator.of(context).pushReplacement(
-                    MaterialPageRoute<void>(
-                      builder: (_) => AttendancePage(cameras: cameras),
-                    ),
+                body: SafeArea(
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _employeeId,
+                                decoration: InputDecoration(
+                                  labelText: AppStrings.employeeId,
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                onSubmitted: (_) =>
+                                    isValidating ? null : _onOkPressed(),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            ElevatedButton(
+                              onPressed: isValidating ? null : _onOkPressed,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF0D9488),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 20, vertical: 16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: isValidating
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Text(AppStrings.ok),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: _loadingList
+                            ? const Center(child: CircularProgressIndicator())
+                            : _employees.isEmpty
+                                ? const Center(
+                                    child: Text(AppStrings.noEmployeesFound))
+                                : ListView.separated(
+                                    padding: const EdgeInsets.fromLTRB(
+                                        16, 4, 16, 16),
+                                    itemCount: _employees.length,
+                                    separatorBuilder: (_, __) =>
+                                        const SizedBox(height: 8),
+                                    itemBuilder: (context, index) {
+                                      final employee = _employees[index];
+                                      final hasFace = _registeredEmployeeIds
+                                          .contains(employee.id);
+                                      final title =
+                                          employee.name?.isNotEmpty == true
+                                              ? employee.name!
+                                              : '${AppStrings.employeeId}: ${employee.code ?? employee.id}';
+                                      final subtitle = employee.code != null &&
+                                              employee.code != employee.id
+                                          ? 'ID: ${employee.id} • Code: ${employee.code}'
+                                          : 'ID: ${employee.id}';
+                                      return Card(
+                                        elevation: 0,
+                                        color: Colors.white,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          side: const BorderSide(
+                                              color: Color(0xFFE2E8F0)),
+                                        ),
+                                        child: ListTile(
+                                          leading: CircleAvatar(
+                                            backgroundColor:
+                                                const Color(0xFF0D9488)
+                                                    .withValues(alpha: 0.1),
+                                            child: const Icon(
+                                              Icons.person_outline,
+                                              color: Color(0xFF0D9488),
+                                            ),
+                                          ),
+                                          title: Text(
+                                            title,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w600),
+                                          ),
+                                          subtitle: Text(subtitle),
+                                          trailing: Icon(
+                                            hasFace
+                                                ? Icons.verified_user_rounded
+                                                : Icons.face_outlined,
+                                            color: hasFace
+                                                ? const Color(0xFF16A34A)
+                                                : const Color(0xFF94A3B8),
+                                          ),
+                                          onTap: () {
+                                            _employeeId.text =
+                                                employee.code ?? employee.id;
+                                          },
+                                        ),
+                                      );
+                                    },
+                                  ),
+                      ),
+                    ],
                   ),
-                  child: const Text(AppStrings.goToAttendance),
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ),
       );

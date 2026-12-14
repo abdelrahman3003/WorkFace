@@ -11,18 +11,25 @@ class LocalFaceDataSource {
   final SharedPreferences? _preferences;
 
   Future<void> save(EmployeeFace face) async {
-    final preferences = _preferences ?? await SharedPreferences.getInstance();
     final faces = await readAll();
     final updated = [
       ...faces.where((item) => item.employeeId != face.employeeId),
       face,
     ];
+    await replaceAll(updated);
+  }
+
+  Future<void> replaceAll(List<EmployeeFace> faces) async {
+    final preferences = _preferences ?? await SharedPreferences.getInstance();
     await preferences.setStringList(
       _key,
-      updated
+      faces
           .map((item) => jsonEncode({
                 'employeeId': item.employeeId,
                 'faceId': item.faceId,
+                if (item.employeeUid != null) 'employeeUid': item.employeeUid,
+                if (item.fingerprintUid != null)
+                  'fingerprintUid': item.fingerprintUid,
               }))
           .toList(),
     );
@@ -35,6 +42,8 @@ class LocalFaceDataSource {
       final json = jsonDecode(value) as Map<String, dynamic>;
       return EmployeeFace(
         employeeId: json['employeeId'] as String,
+        employeeUid: json['employeeUid'] as String?,
+        fingerprintUid: json['fingerprintUid'] as String?,
         faceId: (json['faceId'] as List)
             .map((item) => (item as num).toDouble())
             .toList(),

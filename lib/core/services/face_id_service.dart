@@ -29,6 +29,8 @@ class FaceIdService {
     _inputCount = inputs.length;
     _channelsFirst = inputs.isNotEmpty && inputs.first.shape.length == 4 && inputs.first.shape[1] == 3;
     _outputBatchSize = outputs.isNotEmpty && outputs.first.shape.isNotEmpty ? outputs.first.shape.first : 1;
+    debugPrint('FaceIdService input tensors: $inputs');
+    debugPrint('FaceIdService output tensors: $outputs');
     _detector ??= FaceDetector(
       options: FaceDetectorOptions(
         performanceMode: FaceDetectorMode.accurate,
@@ -46,20 +48,32 @@ class FaceIdService {
       if (detector == null || interpreter == null) {
         throw StateError(AppStrings.faceServiceNotInitialized);
       }
-      final faces =
-          await detector.processImage(InputImage.fromFilePath(file.path));
+      final decodedImage = img.decodeImage(await file.readAsBytes());
+      if (decodedImage == null) {
+        throw StateError('Unable to decode camera image.');
+      }
+      final faces = await detector.processImage(InputImage.fromFilePath(file.path));
+      debugPrint('FaceIdService image size: ${decodedImage.width}x${decodedImage.height}');
+      debugPrint('FaceIdService detected faces: ${faces.length}');
       if (faces.length != 1) {
         throw StateError(faces.isEmpty
             ? AppStrings.noFaceDetected
             : AppStrings.oneFaceRequired);
       }
-      final decoded =
-          img.bakeOrientation(img.decodeImage(await file.readAsBytes())!);
+      final decoded = img.bakeOrientation(decodedImage);
       final box = faces.single.boundingBox;
-      final x = box.left.clamp(0, decoded.width - 1).toInt();
-      final y = box.top.clamp(0, decoded.height - 1).toInt();
-      final width = min(box.width.toInt(), decoded.width - x);
-      final height = min(box.height.toInt(), decoded.height - y);
+      debugPrint('FaceIdService face bounds: $box');
+      final scaleX = decoded.width / max(decoded.width, box.right.ceil());
+      final scaleY = decoded.height / max(decoded.height, box.bottom.ceil());
+      final left = box.left * scaleX;
+      final top = box.top * scaleY;
+      final right = box.right * scaleX;
+      final bottom = box.bottom * scaleY;
+      final x = left.clamp(0.0, decoded.width - 1.0).toInt();
+      final y = top.clamp(0.0, decoded.height - 1.0).toInt();
+      final width = (right - left).clamp(1.0, decoded.width - x.toDouble()).toInt();
+      final height = (bottom - top).clamp(1.0, decoded.height - y.toDouble()).toInt();
+      debugPrint('FaceIdService crop: x=$x y=$y width=$width height=$height');
       final face = img.copyResize(
         img.copyCrop(decoded, x: x, y: y, width: width, height: height),
         width: _size,

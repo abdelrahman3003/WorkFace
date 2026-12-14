@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_strings.dart';
-import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../cubit/home_cubit.dart';
 import 'attendance_page.dart';
 import 'sign_up_page.dart';
@@ -101,13 +100,10 @@ class HomePage extends StatelessWidget {
                           OutlinedButton.icon(
                             onPressed: () async {
                               await homeContext.read<HomeCubit>().initialize();
-                              final cubit = homeContext.read<AuthCubit>();
+                              if (!context.mounted) return;
                               Navigator.of(context).push(
                                 MaterialPageRoute<void>(
-                                  builder: (_) => BlocProvider.value(
-                                    value: cubit,
-                                    child: SignUpPage(cameras: cameras),
-                                  ),
+                                  builder: (_) => SignUpPage(cameras: cameras),
                                 ),
                               );
                             },
