@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/utils/api_error_parser.dart';
 import '../../data/repositories/auth_repository.dart';
 
 enum AuthStatus { idle, loading, success, failure }
@@ -36,7 +37,10 @@ class AuthCubit extends Cubit<AuthState> {
       await _repository.login(username: username, password: password, deviceId: deviceId);
       emit(const AuthState(status: AuthStatus.success, isAuthenticated: true));
     } catch (error) {
-      emit(AuthState(status: AuthStatus.failure, message: error.toString()));
+      emit(AuthState(
+        status: AuthStatus.failure,
+        message: parseApiError(error, fallback: AppStrings.loginFailed),
+      ));
     }
   }
 

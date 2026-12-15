@@ -29,9 +29,17 @@ class AuthApiDataSource {
         'deviceInfo': 'Face ID kiosk',
       },
     );
-    final token = (response.data as Map<String, dynamic>)['token'] as String?;
+    final data = response.data;
+    final token = data is Map<String, dynamic> ? data['token'] as String? : null;
     if (token == null || token.isEmpty) {
-      throw StateError(AppStrings.tokenMissing);
+      final backendMsg = data is Map<String, dynamic>
+          ? (data['title'] ?? data['message'] ?? data['error'])?.toString()
+          : null;
+      throw StateError(
+        (backendMsg != null && backendMsg.trim().isNotEmpty)
+            ? backendMsg.trim()
+            : AppStrings.tokenMissing,
+      );
     }
     await _tokenStorage.saveSession(
         token: token, username: username, deviceId: deviceId);
