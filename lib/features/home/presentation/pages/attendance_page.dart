@@ -65,6 +65,7 @@ class _AttendancePageState extends State<AttendancePage> {
         ? '${state.employeeName} (${state.resultId ?? ''})'
         : (state.resultId != null ? 'ID: ${state.resultId}' : null);
 
+    final isCheckOut = state.isCheckOut;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -74,16 +75,18 @@ class _AttendancePageState extends State<AttendancePage> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.check_circle_rounded,
-              color: Color(0xFF16A34A),
+            Icon(
+              isCheckOut ? Icons.logout_rounded : Icons.check_circle_rounded,
+              color: isCheckOut
+                  ? const Color(0xFFD97706)
+                  : const Color(0xFF16A34A),
               size: 72,
             ),
             const SizedBox(height: 16),
-            const Text(
-              AppStrings.success,
+            Text(
+              isCheckOut ? AppStrings.checkOutTitle : AppStrings.checkInTitle,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF0F172A),

@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:camera/camera.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/services/dio_client.dart';
 import '../../../../core/services/face_id_service.dart';
+import '../../../../core/utils/api_error_parser.dart';
 import '../../../auth/data/data_sources/token_storage.dart';
 import '../../data/data_sources/employee_api_data_source.dart';
 import '../../data/data_sources/employee_cache.dart';
@@ -23,6 +23,7 @@ class AttendanceState {
     this.message,
     this.resultId,
     this.employeeName,
+    this.isCheckOut = false,
   });
 
   final AttendanceStatus status;
@@ -30,6 +31,7 @@ class AttendanceState {
   final String? message;
   final String? resultId;
   final String? employeeName;
+  final bool isCheckOut;
 }
 
 class AttendanceCubit extends Cubit<AttendanceState> {
@@ -132,20 +134,53 @@ class AttendanceCubit extends Cubit<AttendanceState> {
         return;
       }
 
+      final now = DateTime.now();
+      if (now.hour < 8) {
+        _timer?.cancel();
+        emit(AttendanceState(
+          status: AttendanceStatus.error,
+          camera: camera,
+          message: AppStrings.outsideAttendanceHours,
+        ));
+        return;
+      }
+
+      final isCheckOut = now.hour >= 16;
+      if (isCheckOut && (employee?.uid == null || employee!.uid!.isEmpty)) {
+        _timer?.cancel();
+        emit(AttendanceState(
+          status: AttendanceStatus.error,
+          camera: camera,
+          message: AppStrings.missingEmployeeUid,
+        ));
+        return;
+      }
+
       _timer?.cancel();
       emit(AttendanceState(
         status: AttendanceStatus.submitting,
         camera: camera,
         resultId: employee?.code ?? employee?.id ?? matchedId,
         employeeName: employee?.name,
+        isCheckOut: isCheckOut,
       ));
-      await _api.checkIn(
-        employeeId: numericId,
-        timestamp: DateTime.now(),
-      );
+
+      if (isCheckOut) {
+        await _api.checkOut(
+          employeeId: numericId,
+          employeeUid: employee!.uid!,
+          timestamp: now,
+        );
+      } else {
+        await _api.checkIn(
+          employeeId: numericId,
+          timestamp: now,
+        );
+      }
+
       await _localAttendance.save(
         employeeId: employee?.id ?? '$numericId',
-        action: 'check_in',
+        action: isCheckOut ? 'check_out' : 'check_in',
       );
 
       emit(AttendanceState(
@@ -153,25 +188,16 @@ class AttendanceCubit extends Cubit<AttendanceState> {
         camera: camera,
         resultId: employee?.code ?? employee?.id ?? matchedId,
         employeeName: employee?.name,
-        message: AppStrings.attendanceSuccess,
-      ));
-    } on DioException catch (error) {
-      _timer?.cancel();
-      final data = error.response?.data;
-      final serverMsg = data is Map<String, dynamic>
-          ? (data['message'] ?? data['title'] ?? data['error'])?.toString()
-          : null;
-      emit(AttendanceState(
-        status: AttendanceStatus.error,
-        camera: camera,
-        message: serverMsg ?? error.message ?? AppStrings.failed,
+        isCheckOut: isCheckOut,
+        message:
+            isCheckOut ? AppStrings.checkOutSuccess : AppStrings.checkInSuccess,
       ));
     } catch (error) {
       _timer?.cancel();
       emit(AttendanceState(
         status: AttendanceStatus.error,
         camera: camera,
-        message: error.toString(),
+        message: parseApiError(error, fallback: AppStrings.failed),
       ));
     } finally {
       _busy = false;

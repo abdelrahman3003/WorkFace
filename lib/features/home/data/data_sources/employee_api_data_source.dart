@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:kiosk_attendance/features/auth/data/data_sources/token_storage.dart';
 
+import '../../../../core/constants/app_strings.dart';
 import '../../models/employee_face.dart';
 import '../models/employee.dart';
 
@@ -108,10 +109,8 @@ class EmployeeApiDataSource {
     required DateTime timestamp,
   }) async {
     final token = await _tokenStorage.read();
-    final dayDate =
-        '${timestamp.year}-${timestamp.month.toString().padLeft(2, '0')}-${timestamp.day.toString().padLeft(2, '0')}';
-    final inTime =
-        '${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}:${timestamp.second.toString().padLeft(2, '0')}';
+    final dayDate = _formatDate(timestamp);
+    final inTime = _formatTime(timestamp);
 
     await _dio.post(
       'https://api.bsmarthr.com/gw/Attendance/AttendanceEntries',
@@ -135,6 +134,85 @@ class EmployeeApiDataSource {
       },
     );
   }
+
+  Future<List<Map<String, dynamic>>> fetchDayEntries({
+    required String employeeUid,
+    required String dayDate,
+  }) async {
+    final token = await _tokenStorage.read();
+    final response = await _dio.get(
+      'https://api.bsmarthr.com/gw/Attendance/employees/$employeeUid/attendance-entries/$dayDate',
+      options: Options(headers: {
+        'language-code': 'ar',
+        'Authorization': 'Bearer $token',
+      }),
+    );
+    final body = response.data;
+    final items = body is List
+        ? body
+        : body is Map<String, dynamic>
+            ? (body['items'] ?? body['data'] ?? body['result'] ?? [])
+            : <dynamic>[];
+    return (items as List).whereType<Map<String, dynamic>>().toList();
+  }
+
+  Future<void> checkOut({
+    required int employeeId,
+    required String employeeUid,
+    required DateTime timestamp,
+  }) async {
+    final token = await _tokenStorage.read();
+    final dayDate = _formatDate(timestamp);
+    final outTime = _formatTime(timestamp);
+
+    final entries = await fetchDayEntries(
+      employeeUid: employeeUid,
+      dayDate: dayDate,
+    );
+
+    Map<String, dynamic>? openEntry;
+    for (final entry in entries) {
+      final inTime = entry['approvedInTime']?.toString() ?? '';
+      final existingOutTime = entry['approvedOutTime']?.toString() ?? '';
+      if (inTime.isNotEmpty && existingOutTime.isEmpty) {
+        openEntry = entry;
+      }
+    }
+
+    if (openEntry == null) {
+      throw StateError(AppStrings.noOpenCheckInFound);
+    }
+
+    await _dio.post(
+      'https://api.bsmarthr.com/gw/Attendance/AttendanceEntries',
+      options: Options(headers: {
+        'Content-Type': 'application/json',
+        'language-code': 'ar',
+        'Authorization': 'Bearer $token',
+      }),
+      data: {
+        'employeeId': employeeId,
+        'dayDate': dayDate,
+        'attendanceEntries': [
+          {
+            'id': openEntry['id'],
+            'inDate': openEntry['inDate'] ?? dayDate,
+            'approvedInTime': openEntry['approvedInTime'],
+            'outDate': dayDate,
+            'approvedOutTime': outTime,
+            'inEntrySource': 1,
+            'outEntrySource': 1,
+          }
+        ],
+      },
+    );
+  }
+
+  String _formatDate(DateTime dt) =>
+      '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+
+  String _formatTime(DateTime dt) =>
+      '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}:${dt.second.toString().padLeft(2, '0')}';
 
   List<double>? _parseTemplate(String template) {
     try {

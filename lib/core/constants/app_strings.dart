@@ -19,6 +19,15 @@ class AppStrings {
   static const cameraInitializationFailed = 'Unable to initialize the camera.';
   static const faceNotRecognized = 'Face not recognized.';
   static const attendanceSuccess = 'Attendance recorded successfully.';
+  static const checkInSuccess = 'Check-in recorded successfully.';
+  static const checkOutSuccess = 'Check-out recorded successfully.';
+  static const checkInTitle = 'Check In';
+  static const checkOutTitle = 'Check Out';
+  static const outsideAttendanceHours =
+      'Attendance is only allowed between 8:00 AM and 11:59 PM.';
+  static const noOpenCheckInFound = 'No open check-in found for today.';
+  static const missingEmployeeUid =
+      'Employee UID is missing. Please sync employees and try again.';
   static const recordingAttendance = 'Recording attendance...';
   static const success = 'Success';
   static const failed = 'Failed';
