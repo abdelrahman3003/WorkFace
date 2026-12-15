@@ -32,7 +32,7 @@ class AuthCubit extends Cubit<AuthState> {
     emit(const AuthState(status: AuthStatus.loading));
     try {
       if (username.trim().isEmpty || password.isEmpty) {
-        throw const FormatException(AppStrings.usernamePasswordRequired);
+        throw FormatException(AppStrings.usernamePasswordRequired);
       }
       await _repository.login(username: username, password: password, deviceId: deviceId);
       emit(const AuthState(status: AuthStatus.success, isAuthenticated: true));

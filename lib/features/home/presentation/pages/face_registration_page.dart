@@ -120,20 +120,20 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
               size: 72,
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               AppStrings.faceRegistrationSuccessTitle,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF0F172A),
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               AppStrings.faceRegistrationSuccessMessage,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 14,
                 color: Color(0xFF64748B),
               ),
@@ -151,7 +151,7 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
                   );
                 },
                 icon: const Icon(Icons.login_rounded),
-                label: const Text(AppStrings.checkIn),
+                label: Text(AppStrings.checkIn),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0D9488),
                   foregroundColor: Colors.white,
@@ -198,7 +198,7 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
             return Scaffold(
               backgroundColor: const Color(0xFFF6F8FA),
               appBar: AppBar(
-                title: const Text(AppStrings.registerFaceId),
+                title: Text(AppStrings.registerFaceId),
                 backgroundColor: Colors.transparent,
                 elevation: 0,
               ),
@@ -258,18 +258,18 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
                       ),
                       const SizedBox(height: 18),
                       if (isSaving)
-                        const Row(
+                        Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            SizedBox(
+                            const SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             ),
-                            SizedBox(width: 10),
+                            const SizedBox(width: 10),
                             Text(
                               AppStrings.saving,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 color: Color(0xFF0D9488),
                                 fontWeight: FontWeight.bold,
                               ),
@@ -280,16 +280,16 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
                         ElevatedButton.icon(
                           onPressed: _capture,
                           icon: const Icon(Icons.refresh_rounded),
-                          label: const Text(AppStrings.captureFaceId),
+                          label: Text(AppStrings.captureFaceId),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF0D9488),
                             foregroundColor: Colors.white,
                           ),
                         )
                       else
-                        const Text(
+                        Text(
                           AppStrings.captureFaceId,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: Color(0xFF0D9488),
                             fontWeight: FontWeight.bold,
                           ),

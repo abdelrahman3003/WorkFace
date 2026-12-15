@@ -27,15 +27,15 @@ class _AttendancePageState extends State<AttendancePage> {
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-          content: const Column(
+          content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(color: Color(0xFF0D9488)),
-              SizedBox(height: 18),
+              const CircularProgressIndicator(color: Color(0xFF0D9488)),
+              const SizedBox(height: 18),
               Text(
                 AppStrings.recordingAttendance,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFF0F172A),
@@ -130,7 +130,7 @@ class _AttendancePageState extends State<AttendancePage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text(AppStrings.back),
+                    child: Text(AppStrings.back),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -148,7 +148,7 @@ class _AttendancePageState extends State<AttendancePage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       AppStrings.anotherEmployee,
                       textAlign: TextAlign.center,
                     ),
@@ -172,7 +172,7 @@ class _AttendancePageState extends State<AttendancePage> {
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(AppStrings.failed),
+        title: Text(AppStrings.failed),
         content: Text(state.message!),
         actions: [
           TextButton(
@@ -180,7 +180,7 @@ class _AttendancePageState extends State<AttendancePage> {
               Navigator.of(dialogContext).pop();
               cubit.resumeScanning();
             },
-            child: const Text(AppStrings.ok),
+            child: Text(AppStrings.ok),
           ),
         ],
       ),
@@ -192,7 +192,7 @@ class _AttendancePageState extends State<AttendancePage> {
         create: (_) => AttendanceCubit(widget.cameras),
         child: Scaffold(
           backgroundColor: const Color(0xFFF6F8FA),
-          appBar: AppBar(title: const Text(AppStrings.attendance)),
+          appBar: AppBar(title: Text(AppStrings.attendance)),
           body: BlocListener<AttendanceCubit, AttendanceState>(
             listener: (context, state) {
               if (state.status == AttendanceStatus.submitting) {
@@ -210,7 +210,7 @@ class _AttendancePageState extends State<AttendancePage> {
               builder: (context, state) {
                 final camera = state.camera;
                 if (state.status == AttendanceStatus.error && camera == null) {
-                  return const Center(child: Text(AppStrings.cameraUnavailable));
+                  return Center(child: Text(AppStrings.cameraUnavailable));
                 }
                 return SafeArea(
                   child: Center(
@@ -250,7 +250,7 @@ class _AttendancePageState extends State<AttendancePage> {
                             ),
                           ),
                           const SizedBox(height: 18),
-                          const Text(AppStrings.attendanceScanInstruction),
+                          Text(AppStrings.attendanceScanInstruction),
                         ],
                       ),
                     ),

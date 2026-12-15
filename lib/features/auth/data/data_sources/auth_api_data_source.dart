@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:kiosk_attendance/features/auth/data/data_sources/token_storage.dart';
+
 import '../../../../core/constants/app_strings.dart';
 
 class AuthApiDataSource {
@@ -30,7 +31,8 @@ class AuthApiDataSource {
       },
     );
     final data = response.data;
-    final token = data is Map<String, dynamic> ? data['token'] as String? : null;
+    final token =
+        data is Map<String, dynamic> ? data['token'] as String? : null;
     if (token == null || token.isEmpty) {
       final backendMsg = data is Map<String, dynamic>
           ? (data['title'] ?? data['message'] ?? data['error'])?.toString()

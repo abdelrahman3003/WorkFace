@@ -50,7 +50,7 @@ class FaceIdService {
       }
       final decodedImage = img.decodeImage(await file.readAsBytes());
       if (decodedImage == null) {
-        throw StateError('Unable to decode camera image.');
+        throw StateError(AppStrings.unableToDecodeImage);
       }
       final faces = await detector.processImage(InputImage.fromFilePath(file.path));
       debugPrint('FaceIdService image size: ${decodedImage.width}x${decodedImage.height}');

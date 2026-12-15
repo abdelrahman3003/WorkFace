@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../constants/app_strings.dart';
+
 String parseApiError(Object error, {required String fallback}) {
   if (error is FormatException) return error.message;
   if (error is StateError) return error.message;
@@ -17,7 +19,7 @@ String parseApiError(Object error, {required String fallback}) {
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
       case DioExceptionType.connectionError:
-        return 'Connection error. Please check your internet connection.';
+        return AppStrings.connectionError;
       default:
         break;
     }

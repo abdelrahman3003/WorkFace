@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_strings.dart';
-import '../cubit/auth_cubit.dart';
 import '../../../home/presentation/pages/home_page.dart';
+import '../cubit/auth_cubit.dart';
 
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key, required this.cameras});
@@ -65,19 +65,52 @@ class _SignInPageState extends State<SignInPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Icon(Icons.face_retouching_natural_rounded, size: 64, color: Color(0xFF0D9488)),
+                        const Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                        ),
+                        const Icon(Icons.face_retouching_natural_rounded,
+                            size: 64, color: Color(0xFF0D9488)),
                         const SizedBox(height: 16),
-                        const Text(AppStrings.signIn, textAlign: TextAlign.center, style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                        Text(AppStrings.signIn,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF0F172A))),
                         const SizedBox(height: 8),
-                        const Text(AppStrings.signInToContinue, textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF64748B))),
+                        Text(AppStrings.signInToContinue,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Color(0xFF64748B))),
                         const SizedBox(height: 28),
-                        TextField(controller: _username, decoration: const InputDecoration(labelText: AppStrings.username, prefixIcon: Icon(Icons.person_outline), filled: true, fillColor: Color(0xFFF1F5F9), border: OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(14))))),
+                        TextField(
+                            controller: _username,
+                            decoration: InputDecoration(
+                                labelText: AppStrings.username,
+                                prefixIcon: const Icon(Icons.person_outline),
+                                filled: true,
+                                fillColor: const Color(0xFFF1F5F9),
+                                border: const OutlineInputBorder(
+                                    borderSide: BorderSide.none,
+                                    borderRadius: BorderRadius.all(
+                                        Radius.circular(14))))),
                         const SizedBox(height: 14),
-                        TextField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: AppStrings.password, prefixIcon: Icon(Icons.lock_outline), filled: true, fillColor: Color(0xFFF1F5F9), border: OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(14))))),
+                        TextField(
+                            controller: _password,
+                            obscureText: true,
+                            decoration: InputDecoration(
+                                labelText: AppStrings.password,
+                                prefixIcon: const Icon(Icons.lock_outline),
+                                filled: true,
+                                fillColor: const Color(0xFFF1F5F9),
+                                border: const OutlineInputBorder(
+                                    borderSide: BorderSide.none,
+                                    borderRadius: BorderRadius.all(
+                                        Radius.circular(14))))),
                         const SizedBox(height: 22),
                         BlocBuilder<AuthCubit, AuthState>(
                           builder: (context, state) {
-                            final isLoading = state.status == AuthStatus.loading;
+                            final isLoading =
+                                state.status == AuthStatus.loading;
                             return ElevatedButton(
                               onPressed: isLoading
                                   ? null
@@ -89,10 +122,13 @@ class _SignInPageState extends State<SignInPage> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF0D9488),
                                 foregroundColor: Colors.white,
-                                disabledBackgroundColor: const Color(0xFF80CBC4),
+                                disabledBackgroundColor:
+                                    const Color(0xFF80CBC4),
                                 elevation: 0,
-                                padding: const EdgeInsets.symmetric(vertical: 16),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 16),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14)),
                               ),
                               child: isLoading
                                   ? const SizedBox(
@@ -103,9 +139,11 @@ class _SignInPageState extends State<SignInPage> {
                                         color: Colors.white,
                                       ),
                                     )
-                                  : const Text(
+                                  : Text(
                                       AppStrings.signIn,
-                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16),
                                     ),
                             );
                           },

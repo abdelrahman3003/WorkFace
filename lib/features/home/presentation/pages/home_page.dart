@@ -44,6 +44,9 @@ class HomePage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          const Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                          ),
                           Center(
                             child: Container(
                               width: 88,
@@ -61,20 +64,20 @@ class HomePage extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 22),
-                          const Text(
+                          Text(
                             AppStrings.attendanceKiosk,
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               color: Color(0xFF0F172A),
                               fontSize: 26,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
+                          Text(
                             AppStrings.attendanceDescription,
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                                 color: Color(0xFF64748B), height: 1.35),
                           ),
                           const SizedBox(height: 32),
@@ -86,7 +89,7 @@ class HomePage extends StatelessWidget {
                               ),
                             ),
                             icon: const Icon(Icons.camera_front_rounded),
-                            label: const Text(AppStrings.attendance),
+                            label: Text(AppStrings.attendance),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF0D9488),
                               foregroundColor: Colors.white,
@@ -108,7 +111,7 @@ class HomePage extends StatelessWidget {
                               );
                             },
                             icon: const Icon(Icons.person_add_alt_outlined),
-                            label: const Text(AppStrings.registerFaceId),
+                            label: Text(AppStrings.registerFaceId),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: const Color(0xFF0D9488),
                               side: const BorderSide(color: Color(0xFF0D9488)),

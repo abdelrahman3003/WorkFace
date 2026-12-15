@@ -81,7 +81,7 @@ class _SignUpPageState extends State<SignUpPage> {
               return Scaffold(
                 backgroundColor: const Color(0xFFF6F8FA),
                 appBar: AppBar(
-                  title: const Text(AppStrings.employeesList),
+                  title: Text(AppStrings.employeesList),
                   backgroundColor: Colors.transparent,
                   elevation: 0,
                 ),
@@ -128,7 +128,7 @@ class _SignUpPageState extends State<SignUpPage> {
                                         color: Colors.white,
                                       ),
                                     )
-                                  : const Text(AppStrings.ok),
+                                  : Text(AppStrings.ok),
                             ),
                           ],
                         ),
@@ -137,7 +137,7 @@ class _SignUpPageState extends State<SignUpPage> {
                         child: _loadingList
                             ? const Center(child: CircularProgressIndicator())
                             : _employees.isEmpty
-                                ? const Center(
+                                ? Center(
                                     child: Text(AppStrings.noEmployeesFound))
                                 : ListView.separated(
                                     padding: const EdgeInsets.fromLTRB(

@@ -54,7 +54,7 @@ class SignUpCubit extends Cubit<SignUpState> {
     emit(const SignUpState(status: SignUpStatus.validating));
     final trimmed = employeeId.trim();
     if (trimmed.isEmpty) {
-      emit(const SignUpState(
+      emit(SignUpState(
         status: SignUpStatus.failure,
         message: AppStrings.employeeNotFound,
       ));
@@ -66,7 +66,7 @@ class SignUpCubit extends Cubit<SignUpState> {
     }
     final employee = EmployeeCache.instance.findByIdOrCode(trimmed);
     if (employee == null) {
-      emit(const SignUpState(
+      emit(SignUpState(
         status: SignUpStatus.failure,
         message: AppStrings.employeeNotFound,
       ));
@@ -78,7 +78,7 @@ class SignUpCubit extends Cubit<SignUpState> {
       (face) => face.employeeId == employee.id,
     );
     if (alreadyRegistered) {
-      emit(const SignUpState(
+      emit(SignUpState(
         status: SignUpStatus.failure,
         message: AppStrings.employeeAlreadyHasFaceId,
       ));
@@ -95,7 +95,7 @@ class SignUpCubit extends Cubit<SignUpState> {
       await EmployeeCache.instance.loadLocal();
     }
     if (!EmployeeCache.instance.contains(employeeId)) {
-      emit(const SignUpState(
+      emit(SignUpState(
           status: SignUpStatus.failure, message: AppStrings.employeeNotFound));
       return false;
     }
@@ -113,7 +113,7 @@ class SignUpCubit extends Cubit<SignUpState> {
       final employee = EmployeeCache.instance.findByIdOrCode(employeeId);
       final numericId = int.tryParse(employee?.id ?? employeeId.trim());
       if (numericId == null) {
-        emit(const SignUpState(
+        emit(SignUpState(
           status: SignUpStatus.failure,
           message: AppStrings.invalidEmployeeId,
         ));
