@@ -37,6 +37,7 @@ class AttendanceState {
 class AttendanceCubit extends Cubit<AttendanceState> {
   AttendanceCubit(
     this.cameras, {
+    this.isCheckOut = false,
     EmployeeApiDataSource? api,
     LocalAttendanceDataSource? localAttendance,
   })  : _api = api ??
@@ -51,6 +52,7 @@ class AttendanceCubit extends Cubit<AttendanceState> {
   }
 
   final List<CameraDescription> cameras;
+  final bool isCheckOut;
   final EmployeeApiDataSource _api;
   final LocalAttendanceDataSource _localAttendance;
   late final FaceIdService _faceService;
@@ -135,17 +137,6 @@ class AttendanceCubit extends Cubit<AttendanceState> {
       }
 
       final now = DateTime.now();
-      if (now.hour < 8) {
-        _timer?.cancel();
-        emit(AttendanceState(
-          status: AttendanceStatus.error,
-          camera: camera,
-          message: AppStrings.outsideAttendanceHours,
-        ));
-        return;
-      }
-
-      final isCheckOut = now.hour >= 16;
       if (isCheckOut && (employee?.uid == null || employee!.uid!.isEmpty)) {
         _timer?.cancel();
         emit(AttendanceState(
