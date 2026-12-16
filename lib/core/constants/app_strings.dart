@@ -65,4 +65,6 @@ class AppStrings {
   static String get switchLanguage => 'switch_language'.tr();
   static String get dateLabel => 'date_label'.tr();
   static String get timeLabel => 'time_label'.tr();
+  static String get scanningFace => 'scanning_face'.tr();
+  static String get faceRecognized => 'face_recognized'.tr();
 }

@@ -14,7 +14,15 @@ import '../../data/data_sources/employee_cache.dart';
 import '../../data/data_sources/local_attendance_data_source.dart';
 import '../../data/data_sources/local_face_data_source.dart';
 
-enum AttendanceStatus { loading, ready, submitting, success, error }
+enum AttendanceStatus {
+  loading,
+  ready,
+  scanning,
+  recognized,
+  submitting,
+  success,
+  error,
+}
 
 class AttendanceState {
   const AttendanceState({
@@ -25,6 +33,8 @@ class AttendanceState {
     this.employeeName,
     this.isCheckOut = false,
     this.timestamp,
+    this.scanFeedback,
+    this.scanMatched,
   });
 
   final AttendanceStatus status;
@@ -34,6 +44,8 @@ class AttendanceState {
   final String? employeeName;
   final bool isCheckOut;
   final DateTime? timestamp;
+  final String? scanFeedback;
+  final bool? scanMatched;
 }
 
 class AttendanceCubit extends Cubit<AttendanceState> {
@@ -113,16 +125,40 @@ class AttendanceCubit extends Cubit<AttendanceState> {
     if (_busy || camera == null || !camera.value.isInitialized) return;
     _busy = true;
     try {
-      final matchedId = _faceService.match(
-        await _faceService.createFaceId(await camera.takePicture()),
-      );
+      emit(AttendanceState(
+        status: AttendanceStatus.scanning,
+        camera: camera,
+        isCheckOut: isCheckOut,
+        scanFeedback: AppStrings.scanningFace,
+      ));
+
+      final List<double> embedding;
+      try {
+        embedding = await _faceService.createFaceId(await camera.takePicture());
+      } on StateError catch (e) {
+        if (!isClosed) {
+          emit(AttendanceState(
+            status: AttendanceStatus.ready,
+            camera: camera,
+            isCheckOut: isCheckOut,
+            scanFeedback: e.message,
+            scanMatched: false,
+          ));
+        }
+        return;
+      }
+
+      final matchedId = _faceService.match(embedding);
       if (matchedId == null) {
-        _timer?.cancel();
-        emit(AttendanceState(
-          status: AttendanceStatus.error,
-          camera: camera,
-          message: AppStrings.faceNotRecognized,
-        ));
+        if (!isClosed) {
+          emit(AttendanceState(
+            status: AttendanceStatus.ready,
+            camera: camera,
+            isCheckOut: isCheckOut,
+            scanFeedback: AppStrings.faceNotRecognized,
+            scanMatched: false,
+          ));
+        }
         return;
       }
 
@@ -150,6 +186,19 @@ class AttendanceCubit extends Cubit<AttendanceState> {
       }
 
       _timer?.cancel();
+      emit(AttendanceState(
+        status: AttendanceStatus.recognized,
+        camera: camera,
+        resultId: employee?.code ?? employee?.id ?? matchedId,
+        employeeName: employee?.name,
+        isCheckOut: isCheckOut,
+        scanFeedback: AppStrings.faceRecognized,
+        scanMatched: true,
+      ));
+
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      if (isClosed) return;
+
       emit(AttendanceState(
         status: AttendanceStatus.submitting,
         camera: camera,

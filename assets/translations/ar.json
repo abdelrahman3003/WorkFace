@@ -55,5 +55,7 @@
   "unable_to_decode_image": "تعذر قراءة صورة الكاميرا.",
   "switch_language": "English",
   "date_label": "التاريخ",
-  "time_label": "الوقت"
+  "time_label": "الوقت",
+  "scanning_face": "جاري التعرف على الوجه...",
+  "face_recognized": "تم التعرف على الوجه"
 }

@@ -312,23 +312,13 @@ class _AttendancePageState extends State<AttendancePage> {
                                       child: Center(
                                           child: CircularProgressIndicator()),
                                     ),
-                                  Container(
-                                    width: 210,
-                                    height: 270,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(105),
-                                      border: Border.all(
-                                        color: const Color(0xFF0D9488),
-                                        width: 3,
-                                      ),
-                                    ),
-                                  ),
+                                  _FaceScanFrame(state: state),
                                 ],
                               ),
                             ),
                           ),
-                          const SizedBox(height: 18),
-                          Text(AppStrings.attendanceScanInstruction),
+                          const SizedBox(height: 16),
+                          _ScanStatusPill(state: state),
                         ],
                       ),
                     ),
@@ -339,4 +329,169 @@ class _AttendancePageState extends State<AttendancePage> {
           ),
         ),
       );
+}
+
+class _FaceScanFrame extends StatefulWidget {
+  const _FaceScanFrame({required this.state});
+  final AttendanceState state;
+
+  @override
+  State<_FaceScanFrame> createState() => _FaceScanFrameState();
+}
+
+class _FaceScanFrameState extends State<_FaceScanFrame>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isRecognized = widget.state.status == AttendanceStatus.recognized ||
+        widget.state.status == AttendanceStatus.submitting;
+    final isScanning = widget.state.status == AttendanceStatus.scanning;
+    final isFailed = widget.state.scanMatched == false;
+
+    final borderColor = isRecognized
+        ? const Color(0xFF16A34A)
+        : isFailed
+            ? const Color(0xFFD97706)
+            : const Color(0xFF0D9488);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      width: 210,
+      height: 270,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(105),
+        border: Border.all(color: borderColor, width: isRecognized ? 4 : 3),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(105),
+        child: isRecognized
+            ? Center(
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF16A34A).withValues(alpha: 0.85),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    color: Colors.white,
+                    size: 40,
+                  ),
+                ),
+              )
+            : (isScanning || widget.state.status == AttendanceStatus.ready)
+                ? AnimatedBuilder(
+                    animation: _controller,
+                    builder: (_, __) => Align(
+                      alignment: Alignment(0, -0.8 + (_controller.value * 1.6)),
+                      child: Container(
+                        height: 3,
+                        margin: const EdgeInsets.symmetric(horizontal: 18),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(2),
+                          gradient: LinearGradient(
+                            colors: [
+                              borderColor.withValues(alpha: 0.0),
+                              borderColor.withValues(alpha: 0.9),
+                              borderColor.withValues(alpha: 0.0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                : null,
+      ),
+    );
+  }
+}
+
+class _ScanStatusPill extends StatelessWidget {
+  const _ScanStatusPill({required this.state});
+  final AttendanceState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final isRecognized = state.status == AttendanceStatus.recognized ||
+        state.status == AttendanceStatus.submitting;
+    final isScanning = state.status == AttendanceStatus.scanning;
+    final isNotMatched = state.scanMatched == false;
+
+    final Color color;
+    final Color bgColor;
+    final Widget leading;
+    final String text;
+
+    if (isRecognized) {
+      color = const Color(0xFF16A34A);
+      bgColor = const Color(0xFFDCFCE7);
+      leading = Icon(Icons.check_circle_rounded, color: color, size: 18);
+      text = state.scanFeedback ?? AppStrings.faceRecognized;
+    } else if (isScanning) {
+      color = const Color(0xFF0D9488);
+      bgColor = const Color(0xFFCCFBF1);
+      leading = SizedBox(
+        width: 16,
+        height: 16,
+        child: CircularProgressIndicator(strokeWidth: 2, color: color),
+      );
+      text = state.scanFeedback ?? AppStrings.scanningFace;
+    } else if (isNotMatched && state.scanFeedback != null) {
+      color = const Color(0xFFD97706);
+      bgColor = const Color(0xFFFEF3C7);
+      leading = Icon(Icons.info_outline_rounded, color: color, size: 18);
+      text = state.scanFeedback!;
+    } else {
+      color = const Color(0xFF334155);
+      bgColor = Colors.white;
+      leading = Icon(Icons.face_retouching_natural_rounded,
+          color: color, size: 18);
+      text = AppStrings.attendanceScanInstruction;
+    }
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          leading,
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: color,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

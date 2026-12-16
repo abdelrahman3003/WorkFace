@@ -55,5 +55,7 @@
   "unable_to_decode_image": "Unable to decode camera image.",
   "switch_language": "العربية",
   "date_label": "Date",
-  "time_label": "Time"
+  "time_label": "Time",
+  "scanning_face": "Scanning face...",
+  "face_recognized": "Face recognized"
 }
