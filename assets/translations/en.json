@@ -53,5 +53,7 @@
   "no_face_detected": "No face detected.",
   "one_face_required": "Only one face must be visible.",
   "unable_to_decode_image": "Unable to decode camera image.",
-  "switch_language": "العربية"
+  "switch_language": "العربية",
+  "date_label": "Date",
+  "time_label": "Time"
 }

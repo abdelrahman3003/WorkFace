@@ -24,6 +24,7 @@ class AttendanceState {
     this.resultId,
     this.employeeName,
     this.isCheckOut = false,
+    this.timestamp,
   });
 
   final AttendanceStatus status;
@@ -32,6 +33,7 @@ class AttendanceState {
   final String? resultId;
   final String? employeeName;
   final bool isCheckOut;
+  final DateTime? timestamp;
 }
 
 class AttendanceCubit extends Cubit<AttendanceState> {
@@ -180,6 +182,7 @@ class AttendanceCubit extends Cubit<AttendanceState> {
         resultId: employee?.code ?? employee?.id ?? matchedId,
         employeeName: employee?.name,
         isCheckOut: isCheckOut,
+        timestamp: now,
         message:
             isCheckOut ? AppStrings.checkOutSuccess : AppStrings.checkInSuccess,
       ));

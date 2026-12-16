@@ -63,4 +63,6 @@ class AppStrings {
   static String get oneFaceRequired => 'one_face_required'.tr();
   static String get unableToDecodeImage => 'unable_to_decode_image'.tr();
   static String get switchLanguage => 'switch_language'.tr();
+  static String get dateLabel => 'date_label'.tr();
+  static String get timeLabel => 'time_label'.tr();
 }

@@ -53,5 +53,7 @@
   "no_face_detected": "لم يتم اكتشاف أي وجه.",
   "one_face_required": "يجب أن يظهر وجه واحد فقط.",
   "unable_to_decode_image": "تعذر قراءة صورة الكاميرا.",
-  "switch_language": "English"
+  "switch_language": "English",
+  "date_label": "التاريخ",
+  "time_label": "الوقت"
 }
