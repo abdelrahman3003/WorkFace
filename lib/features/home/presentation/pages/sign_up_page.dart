@@ -1,4 +1,5 @@
 import 'package:camera/camera.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -149,14 +150,21 @@ class _SignUpPageState extends State<SignUpPage> {
                                       final employee = _employees[index];
                                       final hasFace = _registeredEmployeeIds
                                           .contains(employee.id);
-                                      final title =
-                                          employee.name?.isNotEmpty == true
-                                              ? employee.name!
-                                              : '${AppStrings.employeeId}: ${employee.code ?? employee.id}';
-                                      final subtitle = employee.code != null &&
+                                      final langCode =
+                                          context.locale.languageCode;
+                                      final displayName =
+                                          employee.localizedName(langCode);
+                                      final position =
+                                          employee.localizedPosition(langCode);
+                                      final title = displayName ??
+                                          '${AppStrings.employeeId}: ${employee.code ?? employee.id}';
+                                      final idPart = employee.code != null &&
                                               employee.code != employee.id
                                           ? 'ID: ${employee.id} • Code: ${employee.code}'
                                           : 'ID: ${employee.id}';
+                                      final subtitle = position != null
+                                          ? '$position • $idPart'
+                                          : idPart;
                                       return Card(
                                         elevation: 0,
                                         color: Colors.white,
