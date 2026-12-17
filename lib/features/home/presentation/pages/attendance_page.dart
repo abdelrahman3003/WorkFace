@@ -302,34 +302,88 @@ class _AttendancePageState extends State<AttendancePage> {
                 }
                 return SafeArea(
                   child: Center(
-                    child: Padding(
+                    child: SingleChildScrollView(
                       padding: const EdgeInsets.all(20),
-                      child: Column(
-                        children: [
-                          Expanded(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(24),
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  if (camera != null &&
-                                      camera.value.isInitialized)
-                                    SizedBox.expand(
-                                        child: CameraPreview(camera))
-                                  else
-                                    const ColoredBox(
-                                      color: Color(0xFFE2E8F0),
-                                      child: Center(
-                                          child: CircularProgressIndicator()),
-                                    ),
-                                  _FaceScanFrame(state: state),
-                                ],
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.04),
+                                blurRadius: 20,
+                                offset: const Offset(0, 8),
                               ),
-                            ),
+                            ],
                           ),
-                          const SizedBox(height: 16),
-                          _ScanStatusPill(state: state),
-                        ],
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 310,
+                                height: 360,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(20),
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      if (camera != null &&
+                                          camera.value.isInitialized)
+                                        SizedBox.expand(
+                                          child: FittedBox(
+                                            fit: BoxFit.cover,
+                                            child: SizedBox(
+                                              width: camera.value.previewSize
+                                                      ?.height ??
+                                                  1,
+                                              height: camera.value.previewSize
+                                                      ?.width ??
+                                                  1,
+                                              child: CameraPreview(camera),
+                                            ),
+                                          ),
+                                        )
+                                      else
+                                        const ColoredBox(
+                                          color: Color(0xFFE2E8F0),
+                                          child: Center(
+                                              child:
+                                                  CircularProgressIndicator()),
+                                        ),
+                                      _FaceScanFrame(state: state),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              _ScanStatusPill(state: state),
+                              const SizedBox(height: 14),
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: () => Navigator.of(context).pop(),
+                                  icon: const Icon(Icons.arrow_back_rounded,
+                                      size: 18),
+                                  label: Text(AppStrings.back),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFF0F172A),
+                                    side: const BorderSide(
+                                        color: Color(0xFFCBD5E1)),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 12),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
