@@ -13,6 +13,7 @@ import '../../data/data_sources/employee_api_data_source.dart';
 import '../../data/data_sources/employee_cache.dart';
 import '../../data/data_sources/local_attendance_data_source.dart';
 import '../../data/data_sources/local_face_data_source.dart';
+import '../../data/repositories/attendance_repository.dart';
 
 enum AttendanceStatus {
   loading,
@@ -31,7 +32,9 @@ class AttendanceState {
     this.message,
     this.resultId,
     this.employeeName,
-    this.isCheckOut = false,
+    this.entryType,
+    this.isIgnored = false,
+    this.isOfflineSaved = false,
     this.timestamp,
     this.scanFeedback,
     this.scanMatched,
@@ -42,33 +45,36 @@ class AttendanceState {
   final String? message;
   final String? resultId;
   final String? employeeName;
-  final bool isCheckOut;
+  final int? entryType;
+  final bool isIgnored;
+  final bool isOfflineSaved;
   final DateTime? timestamp;
   final String? scanFeedback;
   final bool? scanMatched;
+
+  bool get isCheckOut => !isIgnored && entryType == 2;
 }
 
 class AttendanceCubit extends Cubit<AttendanceState> {
   AttendanceCubit(
     this.cameras, {
-    this.isCheckOut = false,
-    EmployeeApiDataSource? api,
-    LocalAttendanceDataSource? localAttendance,
-  })  : _api = api ??
-            EmployeeApiDataSource(
-              dio: DioClient().dio,
-              tokenStorage: TokenStorage(),
-            ),
-        _localAttendance = localAttendance ?? LocalAttendanceDataSource(),
-        super(const AttendanceState()) {
+    AttendanceRepository? repository,
+  }) : super(const AttendanceState()) {
+    final api = EmployeeApiDataSource(
+      dio: DioClient().dio,
+      tokenStorage: TokenStorage(),
+    );
+    _repository = repository ??
+        AttendanceRepository(
+          api: api,
+          local: LocalAttendanceDataSource(),
+        );
     _faceService = FaceIdService();
     initialize();
   }
 
   final List<CameraDescription> cameras;
-  final bool isCheckOut;
-  final EmployeeApiDataSource _api;
-  final LocalAttendanceDataSource _localAttendance;
+  late final AttendanceRepository _repository;
   late final FaceIdService _faceService;
   Timer? _timer;
   bool _busy = false;
@@ -99,6 +105,7 @@ class AttendanceCubit extends Cubit<AttendanceState> {
       }
       await _faceService.initialize(await LocalFaceDataSource().readAll());
       emit(AttendanceState(status: AttendanceStatus.ready, camera: camera));
+      _repository.syncPendingPunches();
       _startTimer();
     } catch (_) {
       await camera.dispose();
@@ -128,7 +135,6 @@ class AttendanceCubit extends Cubit<AttendanceState> {
       emit(AttendanceState(
         status: AttendanceStatus.scanning,
         camera: camera,
-        isCheckOut: isCheckOut,
         scanFeedback: AppStrings.scanningFace,
       ));
 
@@ -140,7 +146,6 @@ class AttendanceCubit extends Cubit<AttendanceState> {
           emit(AttendanceState(
             status: AttendanceStatus.ready,
             camera: camera,
-            isCheckOut: isCheckOut,
             scanFeedback: e.message,
             scanMatched: false,
           ));
@@ -154,7 +159,6 @@ class AttendanceCubit extends Cubit<AttendanceState> {
           emit(AttendanceState(
             status: AttendanceStatus.ready,
             camera: camera,
-            isCheckOut: isCheckOut,
             scanFeedback: AppStrings.faceNotRecognized,
             scanMatched: false,
           ));
@@ -174,24 +178,12 @@ class AttendanceCubit extends Cubit<AttendanceState> {
         return;
       }
 
-      final now = DateTime.now();
-      if (isCheckOut && (employee?.uid == null || employee!.uid!.isEmpty)) {
-        _timer?.cancel();
-        emit(AttendanceState(
-          status: AttendanceStatus.error,
-          camera: camera,
-          message: AppStrings.missingEmployeeUid,
-        ));
-        return;
-      }
-
       _timer?.cancel();
       emit(AttendanceState(
         status: AttendanceStatus.recognized,
         camera: camera,
         resultId: employee?.code ?? employee?.id ?? matchedId,
         employeeName: employee?.name,
-        isCheckOut: isCheckOut,
         scanFeedback: AppStrings.faceRecognized,
         scanMatched: true,
       ));
@@ -204,36 +196,45 @@ class AttendanceCubit extends Cubit<AttendanceState> {
         camera: camera,
         resultId: employee?.code ?? employee?.id ?? matchedId,
         employeeName: employee?.name,
-        isCheckOut: isCheckOut,
       ));
 
-      if (isCheckOut) {
-        await _api.checkOut(
-          employeeId: numericId,
-          employeeUid: employee!.uid!,
-          timestamp: now,
-        );
-      } else {
-        await _api.checkIn(
-          employeeId: numericId,
-          timestamp: now,
-        );
+      final now = DateTime.now();
+      final result = await _repository.submitPunch(
+        employeeId: numericId,
+        timestamp: now,
+      );
+
+      if (result.isOfflineSaved) {
+        emit(AttendanceState(
+          status: AttendanceStatus.success,
+          camera: camera,
+          resultId: employee?.code ?? employee?.id ?? matchedId,
+          employeeName: employee?.name,
+          isOfflineSaved: true,
+          timestamp: result.timestamp,
+          message: AppStrings.offlineSavedMessage,
+        ));
+        return;
       }
 
-      await _localAttendance.save(
-        employeeId: employee?.id ?? '$numericId',
-        action: isCheckOut ? 'check_out' : 'check_in',
-      );
+      final response = result.response;
+      final isIgnored = response?.ignored ?? false;
+      final entryType = response?.entryType;
+      final fallbackMsg = isIgnored
+          ? AppStrings.punchIgnoredMessage
+          : entryType == 2
+              ? AppStrings.checkOutSuccess
+              : AppStrings.checkInSuccess;
 
       emit(AttendanceState(
         status: AttendanceStatus.success,
         camera: camera,
         resultId: employee?.code ?? employee?.id ?? matchedId,
         employeeName: employee?.name,
-        isCheckOut: isCheckOut,
-        timestamp: now,
-        message:
-            isCheckOut ? AppStrings.checkOutSuccess : AppStrings.checkInSuccess,
+        entryType: entryType,
+        isIgnored: isIgnored,
+        timestamp: response?.time ?? result.timestamp,
+        message: response?.message ?? fallbackMsg,
       ));
     } catch (error) {
       _timer?.cancel();

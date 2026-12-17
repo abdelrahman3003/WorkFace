@@ -7,6 +7,7 @@ import 'package:kiosk_attendance/features/auth/data/data_sources/token_storage.d
 import '../../../../core/constants/app_strings.dart';
 import '../../models/employee_face.dart';
 import '../models/employee.dart';
+import '../models/punch_response.dart';
 
 class EmployeeApiDataSource {
   EmployeeApiDataSource({required Dio dio, required TokenStorage tokenStorage})
@@ -102,6 +103,31 @@ class EmployeeApiDataSource {
       ));
     }
     return faces;
+  }
+
+  Future<PunchResponse> punch({
+    required int employeeId,
+    required DateTime time,
+  }) async {
+    final token = await _tokenStorage.read();
+    final response = await _dio.post(
+      'https://api.bsmarthr.com/gw/Attendance/FingerprintKiosk/punch',
+      options: Options(headers: {
+        'Content-Type': 'application/json',
+        'language-code': 'ar',
+        'Authorization': 'Bearer $token',
+      }),
+      data: {
+        'employeeId': employeeId,
+        'time': time.toIso8601String(),
+      },
+    );
+
+    final data = response.data;
+    if (data is Map<String, dynamic>) {
+      return PunchResponse.fromJson(data);
+    }
+    return const PunchResponse();
   }
 
   Future<void> checkIn({

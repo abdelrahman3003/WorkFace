@@ -86,35 +86,13 @@ class HomePage extends StatelessWidget {
                               MaterialPageRoute<void>(
                                 builder: (_) => AttendancePage(
                                   cameras: cameras,
-                                  isCheckOut: false,
                                 ),
                               ),
                             ),
-                            icon: const Icon(Icons.login_rounded),
-                            label: Text(AppStrings.checkInTitle),
+                            icon: const Icon(Icons.camera_front_rounded),
+                            label: Text(AppStrings.attendance),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF0D9488),
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16)),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          ElevatedButton.icon(
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => AttendancePage(
-                                  cameras: cameras,
-                                  isCheckOut: true,
-                                ),
-                              ),
-                            ),
-                            icon: const Icon(Icons.logout_rounded),
-                            label: Text(AppStrings.checkOutTitle),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFD97706),
                               foregroundColor: Colors.white,
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(vertical: 16),

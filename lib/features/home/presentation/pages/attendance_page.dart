@@ -10,11 +10,9 @@ class AttendancePage extends StatefulWidget {
   const AttendancePage({
     super.key,
     required this.cameras,
-    this.isCheckOut = false,
   });
 
   final List<CameraDescription> cameras;
-  final bool isCheckOut;
 
   @override
   State<AttendancePage> createState() => _AttendancePageState();
@@ -72,11 +70,32 @@ class _AttendancePageState extends State<AttendancePage> {
         ? '${state.employeeName} (${state.resultId ?? ''})'
         : (state.resultId != null ? 'ID: ${state.resultId}' : null);
 
-    final isCheckOut = state.isCheckOut;
     final timestamp = state.timestamp ?? DateTime.now();
     final dateStr = DateFormat('yyyy-MM-dd', 'en').format(timestamp);
     final timeStr =
         DateFormat('hh:mm:ss a', context.locale.languageCode).format(timestamp);
+
+    final IconData dialogIcon;
+    final Color dialogColor;
+    final String dialogTitle;
+
+    if (state.isOfflineSaved) {
+      dialogIcon = Icons.cloud_off_rounded;
+      dialogColor = const Color(0xFF0284C7);
+      dialogTitle = AppStrings.offlineSavedTitle;
+    } else if (state.isIgnored) {
+      dialogIcon = Icons.info_outline_rounded;
+      dialogColor = const Color(0xFFD97706);
+      dialogTitle = AppStrings.punchIgnoredTitle;
+    } else if (state.isCheckOut) {
+      dialogIcon = Icons.logout_rounded;
+      dialogColor = const Color(0xFFD97706);
+      dialogTitle = AppStrings.checkOutTitle;
+    } else {
+      dialogIcon = Icons.check_circle_rounded;
+      dialogColor = const Color(0xFF16A34A);
+      dialogTitle = AppStrings.checkInTitle;
+    }
 
     await showDialog<void>(
       context: context,
@@ -88,15 +107,13 @@ class _AttendancePageState extends State<AttendancePage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              isCheckOut ? Icons.logout_rounded : Icons.check_circle_rounded,
-              color: isCheckOut
-                  ? const Color(0xFFD97706)
-                  : const Color(0xFF16A34A),
+              dialogIcon,
+              color: dialogColor,
               size: 72,
             ),
             const SizedBox(height: 16),
             Text(
-              isCheckOut ? AppStrings.checkOutTitle : AppStrings.checkInTitle,
+              dialogTitle,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 20,
@@ -258,18 +275,11 @@ class _AttendancePageState extends State<AttendancePage> {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (_) => AttendanceCubit(
-          widget.cameras,
-          isCheckOut: widget.isCheckOut,
-        ),
+        create: (_) => AttendanceCubit(widget.cameras),
         child: Scaffold(
           backgroundColor: const Color(0xFFF6F8FA),
           appBar: AppBar(
-            title: Text(
-              widget.isCheckOut
-                  ? AppStrings.checkOutTitle
-                  : AppStrings.checkInTitle,
-            ),
+            title: Text(AppStrings.attendance),
           ),
           body: BlocListener<AttendanceCubit, AttendanceState>(
             listener: (context, state) {

@@ -57,5 +57,9 @@
   "date_label": "التاريخ",
   "time_label": "الوقت",
   "scanning_face": "جاري التعرف على الوجه...",
-  "face_recognized": "تم التعرف على الوجه"
+  "face_recognized": "تم التعرف على الوجه",
+  "punch_ignored_title": "بصمة مكررة",
+  "punch_ignored_message": "تم تسجيل هذه البصمة مسبقاً وتم تجاهلها.",
+  "offline_saved_title": "تم الحفظ محلياً",
+  "offline_saved_message": "لا يوجد اتصال بالإنترنت. تم حفظ البصمة محلياً وستتم مزامنتها تلقائياً عند عودة الاتصال."
 }

@@ -67,4 +67,8 @@ class AppStrings {
   static String get timeLabel => 'time_label'.tr();
   static String get scanningFace => 'scanning_face'.tr();
   static String get faceRecognized => 'face_recognized'.tr();
+  static String get punchIgnoredTitle => 'punch_ignored_title'.tr();
+  static String get punchIgnoredMessage => 'punch_ignored_message'.tr();
+  static String get offlineSavedTitle => 'offline_saved_title'.tr();
+  static String get offlineSavedMessage => 'offline_saved_message'.tr();
 }

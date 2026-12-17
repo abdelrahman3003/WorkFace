@@ -57,5 +57,9 @@
   "date_label": "Date",
   "time_label": "Time",
   "scanning_face": "Scanning face...",
-  "face_recognized": "Face recognized"
+  "face_recognized": "Face recognized",
+  "punch_ignored_title": "Duplicate Fingerprint",
+  "punch_ignored_message": "This fingerprint was already recorded recently and was ignored.",
+  "offline_saved_title": "Saved Offline",
+  "offline_saved_message": "No internet connection. Attendance saved locally and will sync automatically when connected."
 }
