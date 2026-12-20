@@ -92,7 +92,7 @@ class AttendanceCubit extends Cubit<AttendanceState> {
     );
     final camera = CameraController(
       description,
-      ResolutionPreset.medium,
+      ResolutionPreset.high,
       enableAudio: false,
     );
     try {

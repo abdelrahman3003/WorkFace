@@ -124,9 +124,7 @@ class HomePage extends StatelessWidget {
                           ),
                           const SizedBox(height: 14),
                           OutlinedButton.icon(
-                            onPressed: () async {
-                              await homeContext.read<HomeCubit>().initialize();
-                              if (!context.mounted) return;
+                            onPressed: () {
                               Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => SignUpPage(cameras: cameras),

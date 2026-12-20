@@ -40,12 +40,20 @@ class _SignUpPageState extends State<SignUpPage> {
   }
 
   Future<void> _loadData() async {
-    final employees = await _cubit.loadEmployees();
-    final faces = await _cubit.loadExistingFaces();
+    if (mounted) {
+      setState(() => _loadingList = true);
+    }
+    final results = await Future.wait([
+      _cubit.loadEmployees(syncRemote: true),
+      _cubit.loadExistingFaces(syncRemote: true),
+    ]);
     if (!mounted) return;
+    final employees = results[0] as List<Employee>;
+    final faces = results[1] as List;
     setState(() {
       _employees = employees;
-      _registeredEmployeeIds = faces.map((f) => f.employeeId).toSet();
+      _registeredEmployeeIds =
+          faces.map((f) => f.employeeId as String).toSet();
       _loadingList = false;
     });
   }

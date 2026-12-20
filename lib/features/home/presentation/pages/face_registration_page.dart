@@ -7,7 +7,6 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/services/face_id_service.dart';
 import '../../data/models/employee.dart';
 import '../cubit/sign_up_cubit.dart';
-import 'attendance_page.dart';
 
 class FaceRegistrationPage extends StatefulWidget {
   const FaceRegistrationPage({
@@ -54,7 +53,7 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
       );
       final controller = CameraController(
         description,
-        ResolutionPreset.medium,
+        ResolutionPreset.high,
         enableAudio: false,
       );
       await controller.initialize();
@@ -187,14 +186,10 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
               child: ElevatedButton.icon(
                 onPressed: () {
                   Navigator.of(dialogContext).pop();
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute<void>(
-                      builder: (_) => AttendancePage(cameras: widget.cameras),
-                    ),
-                  );
+                  Navigator.of(context).pop();
                 },
-                icon: const Icon(Icons.login_rounded),
-                label: Text(AppStrings.checkIn),
+                icon: const Icon(Icons.arrow_back_rounded),
+                label: Text(AppStrings.back),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0D9488),
                   foregroundColor: Colors.white,
@@ -246,112 +241,138 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
                 elevation: 0,
               ),
               body: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 12),
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: Container(
+                        padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Text(
-                          employeeLabel,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Expanded(
-                        child: ClipRRect(
                           borderRadius: BorderRadius.circular(24),
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              if (_camera?.value.isInitialized == true)
-                                SizedBox.expand(
-                                  child: FittedBox(
-                                    fit: BoxFit.cover,
-                                    child: SizedBox(
-                                      width:
-                                          _camera!.value.previewSize?.height ??
-                                              1,
-                                      height:
-                                          _camera!.value.previewSize?.width ??
-                                              1,
-                                      child: CameraPreview(_camera!),
-                                    ),
-                                  ),
-                                )
-                              else
-                                const ColoredBox(
-                                  color: Color(0xFFE2E8F0),
-                                  child: Center(
-                                      child: CircularProgressIndicator()),
-                                ),
-                              Container(
-                                width: 210,
-                                height: 270,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(105),
-                                  border: Border.all(
-                                    color: const Color(0xFF0D9488),
-                                    width: 3,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      if (isSaving)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                            const SizedBox(width: 10),
-                            Text(
-                              AppStrings.saving,
-                              style: const TextStyle(
-                                color: Color(0xFF0D9488),
-                                fontWeight: FontWeight.bold,
-                              ),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 20,
+                              offset: const Offset(0, 8),
                             ),
                           ],
-                        )
-                      else if (isFailed)
-                        ElevatedButton.icon(
-                          onPressed: _capture,
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: Text(AppStrings.captureFaceId),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0D9488),
-                            foregroundColor: Colors.white,
-                          ),
-                        )
-                      else
-                        Text(
-                          state.message ?? AppStrings.captureFaceId,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Color(0xFF0D9488),
-                            fontWeight: FontWeight.bold,
-                          ),
                         ),
-                    ],
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(12),
+                                border:
+                                    Border.all(color: const Color(0xFFE2E8F0)),
+                              ),
+                              child: Text(
+                                employeeLabel,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            SizedBox(
+                              width: 310,
+                              height: 360,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(20),
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    if (_camera?.value.isInitialized == true)
+                                      SizedBox.expand(
+                                        child: FittedBox(
+                                          fit: BoxFit.cover,
+                                          child: SizedBox(
+                                            width: _camera!
+                                                    .value.previewSize?.height ??
+                                                1,
+                                            height: _camera!
+                                                    .value.previewSize?.width ??
+                                                1,
+                                            child: CameraPreview(_camera!),
+                                          ),
+                                        ),
+                                      )
+                                    else
+                                      const ColoredBox(
+                                        color: Color(0xFFE2E8F0),
+                                        child: Center(
+                                            child: CircularProgressIndicator()),
+                                      ),
+                                    Container(
+                                      width: 210,
+                                      height: 270,
+                                      decoration: BoxDecoration(
+                                        borderRadius:
+                                            BorderRadius.circular(105),
+                                        border: Border.all(
+                                          color: const Color(0xFF0D9488),
+                                          width: 3,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            if (isSaving)
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    AppStrings.saving,
+                                    style: const TextStyle(
+                                      color: Color(0xFF0D9488),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else if (isFailed)
+                              ElevatedButton.icon(
+                                onPressed: _capture,
+                                icon: const Icon(Icons.refresh_rounded),
+                                label: Text(AppStrings.captureFaceId),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF0D9488),
+                                  foregroundColor: Colors.white,
+                                ),
+                              )
+                            else
+                              Text(
+                                state.message ?? AppStrings.captureFaceId,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Color(0xFF0D9488),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

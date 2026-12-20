@@ -97,7 +97,16 @@ class SignUpCubit extends Cubit<SignUpState> {
     }
   }
 
-  Future<List<Employee>> loadEmployees() async {
+  Future<List<Employee>> loadEmployees({bool syncRemote = true}) async {
+    if (syncRemote) {
+      try {
+        final remote = await _api.fetchEmployees();
+        await EmployeeCache.instance.replace(remote);
+        return remote;
+      } catch (_) {
+        // Offline or network issue: fall back to local cache
+      }
+    }
     if (EmployeeCache.instance.employees.isEmpty) {
       await EmployeeCache.instance.loadLocal();
     }
