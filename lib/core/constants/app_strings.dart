@@ -71,4 +71,21 @@ class AppStrings {
   static String get punchIgnoredMessage => 'punch_ignored_message'.tr();
   static String get offlineSavedTitle => 'offline_saved_title'.tr();
   static String get offlineSavedMessage => 'offline_saved_message'.tr();
+  static String get attendanceReport => 'attendance_report'.tr();
+  static String get selectEmployee => 'select_employee'.tr();
+  static String get fromDate => 'from_date'.tr();
+  static String get toDate => 'to_date'.tr();
+  static String get loadReport => 'load_report'.tr();
+  static String get presentDays => 'present_days'.tr();
+  static String get absentDays => 'absent_days'.tr();
+  static String get vacationDays => 'vacation_days'.tr();
+  static String get latenessMinutes => 'lateness_minutes'.tr();
+  static String get earlyLeaveMinutes => 'early_leave_minutes'.tr();
+  static String get overtimeMinutes => 'overtime_minutes'.tr();
+  static String get totalWorkMinutes => 'total_work_minutes'.tr();
+  static String get inTimeLabel => 'in_time_label'.tr();
+  static String get outTimeLabel => 'out_time_label'.tr();
+  static String get invalidDateRange => 'invalid_date_range'.tr();
+  static String get maxRange93Days => 'max_range_93_days'.tr();
+  static String get noReportData => 'no_report_data'.tr();
 }

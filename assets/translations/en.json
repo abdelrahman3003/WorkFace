@@ -61,5 +61,22 @@
   "punch_ignored_title": "Duplicate Fingerprint",
   "punch_ignored_message": "This fingerprint was already recorded recently and was ignored.",
   "offline_saved_title": "Saved Offline",
-  "offline_saved_message": "No internet connection. Attendance saved locally and will sync automatically when connected."
+  "offline_saved_message": "No internet connection. Attendance saved locally and will sync automatically when connected.",
+  "attendance_report": "Attendance Report",
+  "select_employee": "Select Employee",
+  "from_date": "From Date",
+  "to_date": "To Date",
+  "load_report": "Load Report",
+  "present_days": "Present",
+  "absent_days": "Absent",
+  "vacation_days": "Vacation",
+  "lateness_minutes": "Lateness (min)",
+  "early_leave_minutes": "Early Leave (min)",
+  "overtime_minutes": "Overtime (min)",
+  "total_work_minutes": "Work (min)",
+  "in_time_label": "In",
+  "out_time_label": "Out",
+  "invalid_date_range": "End date must be on or after start date.",
+  "max_range_93_days": "Maximum report period is 93 days.",
+  "no_report_data": "No attendance records for this period."
 }

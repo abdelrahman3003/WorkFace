@@ -61,5 +61,22 @@
   "punch_ignored_title": "بصمة مكررة",
   "punch_ignored_message": "تم تسجيل هذه البصمة مسبقاً وتم تجاهلها.",
   "offline_saved_title": "تم الحفظ محلياً",
-  "offline_saved_message": "لا يوجد اتصال بالإنترنت. تم حفظ البصمة محلياً وستتم مزامنتها تلقائياً عند عودة الاتصال."
+  "offline_saved_message": "لا يوجد اتصال بالإنترنت. تم حفظ البصمة محلياً وستتم مزامنتها تلقائياً عند عودة الاتصال.",
+  "attendance_report": "تقرير الحضور",
+  "select_employee": "اختر الموظف",
+  "from_date": "من تاريخ",
+  "to_date": "إلى تاريخ",
+  "load_report": "عرض التقرير",
+  "present_days": "أيام الحضور",
+  "absent_days": "أيام الغياب",
+  "vacation_days": "أيام الإجازة",
+  "lateness_minutes": "تأخير (دقيقة)",
+  "early_leave_minutes": "انصراف مبكر (د)",
+  "overtime_minutes": "إضافي (دقيقة)",
+  "total_work_minutes": "العمل (دقيقة)",
+  "in_time_label": "دخول",
+  "out_time_label": "خروج",
+  "invalid_date_range": "يجب أن يكون تاريخ النهاية بعد أو مساوياً لتاريخ البداية.",
+  "max_range_93_days": "الحد الأقصى لفترة التقرير هو 93 يوماً.",
+  "no_report_data": "لا توجد سجلات حضور لهذه الفترة."
 }

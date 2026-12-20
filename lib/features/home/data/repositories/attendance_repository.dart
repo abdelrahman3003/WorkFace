@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data_sources/employee_api_data_source.dart';
 import '../data_sources/local_attendance_data_source.dart';
+import '../models/attendance_report.dart';
 import '../models/pending_punch.dart';
 import '../models/punch_response.dart';
 
@@ -31,6 +32,17 @@ class AttendanceRepository {
   final LocalAttendanceDataSource _local;
 
   static Future<void>? _activeSync;
+
+  Future<AttendanceReport> getAttendanceReport({
+    required int employeeId,
+    required DateTime fromDate,
+    required DateTime toDate,
+  }) =>
+      _api.fetchAttendanceReport(
+        employeeId: employeeId,
+        fromDate: fromDate,
+        toDate: toDate,
+      );
 
   Future<PunchSubmissionResult> submitSignIn({
     required int employeeId,

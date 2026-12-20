@@ -50,6 +50,33 @@ class SignUpCubit extends Cubit<SignUpState> {
     return EmployeeCache.instance.employees;
   }
 
+  Future<Employee?> findEmployee(String employeeId) async {
+    emit(const SignUpState(status: SignUpStatus.validating));
+    final trimmed = employeeId.trim();
+    if (trimmed.isEmpty) {
+      emit(SignUpState(
+        status: SignUpStatus.failure,
+        message: AppStrings.employeeNotFound,
+      ));
+      return null;
+    }
+
+    if (EmployeeCache.instance.employees.isEmpty) {
+      await EmployeeCache.instance.loadLocal();
+    }
+    final employee = EmployeeCache.instance.findByIdOrCode(trimmed);
+    if (employee == null) {
+      emit(SignUpState(
+        status: SignUpStatus.failure,
+        message: AppStrings.employeeNotFound,
+      ));
+      return null;
+    }
+
+    emit(const SignUpState(status: SignUpStatus.idle));
+    return employee;
+  }
+
   Future<Employee?> validateEmployeeForRegistration(String employeeId) async {
     emit(const SignUpState(status: SignUpStatus.validating));
     final trimmed = employeeId.trim();

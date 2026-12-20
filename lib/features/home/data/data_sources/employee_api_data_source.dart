@@ -6,6 +6,7 @@ import 'package:kiosk_attendance/features/auth/data/data_sources/token_storage.d
 
 import '../../../../core/constants/app_strings.dart';
 import '../../models/employee_face.dart';
+import '../models/attendance_report.dart';
 import '../models/employee.dart';
 import '../models/punch_response.dart';
 
@@ -103,6 +104,31 @@ class EmployeeApiDataSource {
       ));
     }
     return faces;
+  }
+
+  Future<AttendanceReport> fetchAttendanceReport({
+    required int employeeId,
+    required DateTime fromDate,
+    required DateTime toDate,
+  }) async {
+    final token = await _tokenStorage.read();
+    final response = await _dio.get(
+      'https://api.bsmarthr.com/gw/Attendance/FingerprintKiosk/employees/$employeeId/attendance',
+      queryParameters: {
+        'fromDate': _formatDate(fromDate),
+        'toDate': _formatDate(toDate),
+      },
+      options: Options(headers: {
+        'language-code': 'ar',
+        'Authorization': 'Bearer $token',
+      }),
+    );
+
+    final data = response.data;
+    if (data is Map<String, dynamic>) {
+      return AttendanceReport.fromJson(data);
+    }
+    return const AttendanceReport(summary: AttendanceSummary(), days: []);
   }
 
   Future<PunchResponse> signIn({

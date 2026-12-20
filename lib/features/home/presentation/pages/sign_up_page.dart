@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../data/models/employee.dart';
 import '../cubit/sign_up_cubit.dart';
+import 'attendance_report_page.dart';
 import 'face_registration_page.dart';
 
 class SignUpPage extends StatefulWidget {
@@ -47,19 +48,31 @@ class _SignUpPageState extends State<SignUpPage> {
     });
   }
 
-  Future<void> _onOkPressed() async {
-    final employee =
-        await _cubit.validateEmployeeForRegistration(_employeeId.text.trim());
-    if (!mounted || employee == null) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FaceRegistrationPage(
-          cameras: widget.cameras,
-          employee: employee,
+  Future<void> _openEmployeeDestination(Employee employee, bool hasFace) async {
+    if (!hasFace) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => FaceRegistrationPage(
+            cameras: widget.cameras,
+            employee: employee,
+          ),
         ),
-      ),
-    );
-    await _loadData();
+      );
+      await _loadData();
+    } else {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AttendanceReportPage(initialEmployee: employee),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onOkPressed() async {
+    final employee = await _cubit.findEmployee(_employeeId.text.trim());
+    if (!mounted || employee == null) return;
+    final hasFace = _registeredEmployeeIds.contains(employee.id);
+    await _openEmployeeDestination(employee, hasFace);
   }
 
   @override
@@ -201,6 +214,8 @@ class _SignUpPageState extends State<SignUpPage> {
                                           onTap: () {
                                             _employeeId.text =
                                                 employee.code ?? employee.id;
+                                            _openEmployeeDestination(
+                                                employee, hasFace);
                                           },
                                         ),
                                       );

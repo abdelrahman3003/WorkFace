@@ -133,8 +133,8 @@ class HomePage extends StatelessWidget {
                                 ),
                               );
                             },
-                            icon: const Icon(Icons.person_add_alt_outlined),
-                            label: Text(AppStrings.registerFaceId),
+                            icon: const Icon(Icons.people_outline_rounded),
+                            label: Text(AppStrings.employeesList),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: const Color(0xFF0D9488),
                               side: const BorderSide(color: Color(0xFF0D9488)),

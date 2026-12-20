@@ -1,0 +1,426 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../data/models/attendance_report.dart';
+import '../../data/models/employee.dart';
+import '../cubit/attendance_report_cubit.dart';
+
+class AttendanceReportPage extends StatelessWidget {
+  const AttendanceReportPage({super.key, this.initialEmployee});
+  final Employee? initialEmployee;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) =>
+          AttendanceReportCubit(initialEmployee: initialEmployee)..initialize(),
+      child: const _AttendanceReportView(),
+    );
+  }
+}
+
+class _AttendanceReportView extends StatelessWidget {
+  const _AttendanceReportView();
+
+  Future<void> _pickDate(
+    BuildContext context, {
+    required DateTime initial,
+    required ValueChanged<DateTime> onSelected,
+  }) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+    );
+    if (picked != null) {
+      onSelected(picked);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final langCode = context.locale.languageCode;
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F8FA),
+      appBar: AppBar(
+        title: Text(AppStrings.attendanceReport),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+      ),
+      body: SafeArea(
+        child: BlocBuilder<AttendanceReportCubit, AttendanceReportState>(
+          builder: (context, state) {
+            final cubit = context.read<AttendanceReportCubit>();
+            final fromStr = DateFormat('yyyy-MM-dd', 'en').format(state.fromDate);
+            final toStr = DateFormat('yyyy-MM-dd', 'en').format(state.toDate);
+
+            return Column(
+              children: [
+                Container(
+                  margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DropdownButtonFormField<Employee>(
+                        initialValue: state.selectedEmployee,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: AppStrings.selectEmployee,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        items: state.employees.map((emp) {
+                          final name = emp.localizedName(langCode) ??
+                              'ID: ${emp.code ?? emp.id}';
+                          return DropdownMenuItem<Employee>(
+                            value: emp,
+                            child: Text(
+                              '$name (${emp.code ?? emp.id})',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (emp) {
+                          cubit.selectEmployee(emp);
+                          if (emp != null) cubit.loadReport();
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => _pickDate(
+                                context,
+                                initial: state.fromDate,
+                                onSelected: cubit.setFromDate,
+                              ),
+                              icon: const Icon(Icons.date_range_outlined,
+                                  size: 16),
+                              label: Text('${AppStrings.fromDate}\n$fromStr',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(fontSize: 12)),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => _pickDate(
+                                context,
+                                initial: state.toDate,
+                                onSelected: cubit.setToDate,
+                              ),
+                              icon: const Icon(Icons.date_range_outlined,
+                                  size: 16),
+                              label: Text('${AppStrings.toDate}\n$toStr',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(fontSize: 12)),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton(
+                            onPressed: state.status ==
+                                    AttendanceReportStatus.loading
+                                ? null
+                                : cubit.loadReport,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0D9488),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: Text(AppStrings.loadReport),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: _buildBody(state),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(AttendanceReportState state) {
+    if (state.status == AttendanceReportStatus.loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (state.status == AttendanceReportStatus.error) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            state.errorMessage ?? AppStrings.failed,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xFFDC2626),
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final report = state.report;
+    if (report == null) {
+      return Center(child: Text(AppStrings.noReportData));
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+      children: [
+        _SummaryGrid(summary: report.summary),
+        const SizedBox(height: 12),
+        if (report.days.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: Text(AppStrings.noReportData)),
+          )
+        else
+          ...report.days.map((day) => _DayCard(day: day)),
+      ],
+    );
+  }
+}
+
+class _SummaryGrid extends StatelessWidget {
+  const _SummaryGrid({required this.summary});
+  final AttendanceSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        _SummaryChip(
+          label: AppStrings.presentDays,
+          value: '${summary.presentDays}',
+          color: const Color(0xFF16A34A),
+        ),
+        _SummaryChip(
+          label: AppStrings.absentDays,
+          value: '${summary.absentDays}',
+          color: const Color(0xFFDC2626),
+        ),
+        _SummaryChip(
+          label: AppStrings.vacationDays,
+          value: '${summary.vacationDays}',
+          color: const Color(0xFF0284C7),
+        ),
+        _SummaryChip(
+          label: AppStrings.totalWorkMinutes,
+          value: '${summary.totalWorkMinutes}',
+          color: const Color(0xFF0D9488),
+        ),
+        _SummaryChip(
+          label: AppStrings.latenessMinutes,
+          value: '${summary.latenessMinutes}',
+          color: const Color(0xFFD97706),
+        ),
+        _SummaryChip(
+          label: AppStrings.earlyLeaveMinutes,
+          value: '${summary.earlyLeaveMinutes}',
+          color: const Color(0xFFD97706),
+        ),
+        _SummaryChip(
+          label: AppStrings.overtimeMinutes,
+          value: '${summary.overtimeMinutes}',
+          color: const Color(0xFF7C3AED),
+        ),
+      ],
+    );
+  }
+}
+
+class _SummaryChip extends StatelessWidget {
+  const _SummaryChip({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 105,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 11,
+              color: Color(0xFF64748B),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DayCard extends StatelessWidget {
+  const _DayCard({required this.day});
+  final AttendanceDay day;
+
+  Color _statusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'present':
+        return const Color(0xFF16A34A);
+      case 'absent':
+        return const Color(0xFFDC2626);
+      case 'vacation':
+      case 'permission':
+      case 'mission':
+        return const Color(0xFF0284C7);
+      case 'weekend':
+      case 'publicholiday':
+        return const Color(0xFF64748B);
+      case 'noshift':
+      case 'futureday':
+      default:
+        return const Color(0xFF94A3B8);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final statusColor = _statusColor(day.dayStatus);
+    return Card(
+      elevation: 0,
+      color: Colors.white,
+      margin: const EdgeInsets.only(bottom: 8),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  day.dayDate,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    day.dayStatus,
+                    style: TextStyle(
+                      color: statusColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (day.inTime != null || day.outTime != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Text(
+                    '${AppStrings.inTimeLabel}: ${day.inTime ?? '--'}',
+                    style: const TextStyle(fontSize: 13, color: Color(0xFF334155)),
+                  ),
+                  const SizedBox(width: 16),
+                  Text(
+                    '${AppStrings.outTimeLabel}: ${day.outTime ?? '--'}',
+                    style: const TextStyle(fontSize: 13, color: Color(0xFF334155)),
+                  ),
+                ],
+              ),
+            ],
+            if (day.totalWorkMinutes > 0 ||
+                day.latenessMinutes > 0 ||
+                day.earlyLeaveMinutes > 0 ||
+                day.overtimeMinutes > 0) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 12,
+                children: [
+                  if (day.totalWorkMinutes > 0)
+                    Text(
+                      '${AppStrings.totalWorkMinutes}: ${day.totalWorkMinutes}',
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    ),
+                  if (day.latenessMinutes > 0)
+                    Text(
+                      '${AppStrings.latenessMinutes}: ${day.latenessMinutes}',
+                      style: const TextStyle(fontSize: 12, color: Color(0xFFD97706)),
+                    ),
+                  if (day.earlyLeaveMinutes > 0)
+                    Text(
+                      '${AppStrings.earlyLeaveMinutes}: ${day.earlyLeaveMinutes}',
+                      style: const TextStyle(fontSize: 12, color: Color(0xFFD97706)),
+                    ),
+                  if (day.overtimeMinutes > 0)
+                    Text(
+                      '${AppStrings.overtimeMinutes}: ${day.overtimeMinutes}',
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF7C3AED)),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
