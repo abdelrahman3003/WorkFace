@@ -105,6 +105,56 @@ class EmployeeApiDataSource {
     return faces;
   }
 
+  Future<PunchResponse> signIn({
+    required int employeeId,
+    required DateTime time,
+  }) async {
+    final token = await _tokenStorage.read();
+    final response = await _dio.post(
+      'https://api.bsmarthr.com/gw/Attendance/FingerprintKiosk/sign-in',
+      options: Options(headers: {
+        'Content-Type': 'application/json',
+        'language-code': 'ar',
+        'Authorization': 'Bearer $token',
+      }),
+      data: {
+        'employeeId': employeeId,
+        'time': '${_formatDate(time)}T${_formatTime(time)}',
+      },
+    );
+
+    final data = response.data;
+    if (data is Map<String, dynamic>) {
+      return PunchResponse.fromJson(data);
+    }
+    return const PunchResponse();
+  }
+
+  Future<PunchResponse> signOut({
+    required int employeeId,
+    required DateTime time,
+  }) async {
+    final token = await _tokenStorage.read();
+    final response = await _dio.post(
+      'https://api.bsmarthr.com/gw/Attendance/FingerprintKiosk/sign-out',
+      options: Options(headers: {
+        'Content-Type': 'application/json',
+        'language-code': 'ar',
+        'Authorization': 'Bearer $token',
+      }),
+      data: {
+        'employeeId': employeeId,
+        'time': '${_formatDate(time)}T${_formatTime(time)}',
+      },
+    );
+
+    final data = response.data;
+    if (data is Map<String, dynamic>) {
+      return PunchResponse.fromJson(data);
+    }
+    return const PunchResponse();
+  }
+
   Future<PunchResponse> punch({
     required int employeeId,
     required DateTime time,

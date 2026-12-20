@@ -10,9 +10,11 @@ class AttendancePage extends StatefulWidget {
   const AttendancePage({
     super.key,
     required this.cameras,
+    this.isCheckOut = false,
   });
 
   final List<CameraDescription> cameras;
+  final bool isCheckOut;
 
   @override
   State<AttendancePage> createState() => _AttendancePageState();
@@ -275,11 +277,18 @@ class _AttendancePageState extends State<AttendancePage> {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (_) => AttendanceCubit(widget.cameras),
+        create: (_) => AttendanceCubit(
+          widget.cameras,
+          isCheckOut: widget.isCheckOut,
+        ),
         child: Scaffold(
           backgroundColor: const Color(0xFFF6F8FA),
           appBar: AppBar(
-            title: Text(AppStrings.attendance),
+            title: Text(
+              widget.isCheckOut
+                  ? AppStrings.checkOutTitle
+                  : AppStrings.checkInTitle,
+            ),
           ),
           body: BlocListener<AttendanceCubit, AttendanceState>(
             listener: (context, state) {

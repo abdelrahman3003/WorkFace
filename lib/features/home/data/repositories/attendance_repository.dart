@@ -32,15 +32,50 @@ class AttendanceRepository {
 
   static Future<void>? _activeSync;
 
+  Future<PunchSubmissionResult> submitSignIn({
+    required int employeeId,
+    required DateTime timestamp,
+  }) =>
+      _submitAction(
+        employeeId: employeeId,
+        timestamp: timestamp,
+        action: 'sign_in',
+      );
+
+  Future<PunchSubmissionResult> submitSignOut({
+    required int employeeId,
+    required DateTime timestamp,
+  }) =>
+      _submitAction(
+        employeeId: employeeId,
+        timestamp: timestamp,
+        action: 'sign_out',
+      );
+
   Future<PunchSubmissionResult> submitPunch({
     required int employeeId,
     required DateTime timestamp,
+  }) =>
+      _submitAction(
+        employeeId: employeeId,
+        timestamp: timestamp,
+        action: 'punch',
+      );
+
+  Future<PunchSubmissionResult> _submitAction({
+    required int employeeId,
+    required DateTime timestamp,
+    required String action,
   }) async {
     await syncPendingPunches();
 
     final remaining = await _local.getPendingPunches();
     if (remaining.isNotEmpty) {
-      await _enqueueOffline(employeeId: employeeId, timestamp: timestamp);
+      await _enqueueOffline(
+        employeeId: employeeId,
+        timestamp: timestamp,
+        action: action,
+      );
       return PunchSubmissionResult(
         isOfflineSaved: true,
         timestamp: timestamp,
@@ -48,13 +83,14 @@ class AttendanceRepository {
     }
 
     try {
-      final response = await _api.punch(
+      final response = await _sendToServer(
         employeeId: employeeId,
-        time: timestamp,
+        timestamp: timestamp,
+        action: action,
       );
       await _local.save(
         employeeId: '$employeeId',
-        action: response.isCheckOut ? 'check_out' : 'check_in',
+        action: _resolvedLocalAction(action, response),
       );
       return PunchSubmissionResult(
         response: response,
@@ -63,7 +99,11 @@ class AttendanceRepository {
       );
     } on DioException catch (error) {
       if (_isNetworkError(error)) {
-        await _enqueueOffline(employeeId: employeeId, timestamp: timestamp);
+        await _enqueueOffline(
+          employeeId: employeeId,
+          timestamp: timestamp,
+          action: action,
+        );
         return PunchSubmissionResult(
           isOfflineSaved: true,
           timestamp: timestamp,
@@ -71,6 +111,28 @@ class AttendanceRepository {
       }
       rethrow;
     }
+  }
+
+  Future<PunchResponse> _sendToServer({
+    required int employeeId,
+    required DateTime timestamp,
+    required String action,
+  }) {
+    switch (action) {
+      case 'sign_out':
+        return _api.signOut(employeeId: employeeId, time: timestamp);
+      case 'punch':
+        return _api.punch(employeeId: employeeId, time: timestamp);
+      case 'sign_in':
+      default:
+        return _api.signIn(employeeId: employeeId, time: timestamp);
+    }
+  }
+
+  String _resolvedLocalAction(String action, PunchResponse response) {
+    if (action == 'sign_out') return 'check_out';
+    if (action == 'sign_in') return 'check_in';
+    return response.isCheckOut ? 'check_out' : 'check_in';
   }
 
   Future<void> syncPendingPunches() {
@@ -86,22 +148,34 @@ class AttendanceRepository {
 
     for (final item in pending) {
       try {
-        final response = await _api.punch(
+        final response = await _sendToServer(
           employeeId: item.employeeId,
-          time: item.timestamp,
+          timestamp: item.timestamp,
+          action: item.action,
         );
         await _local.markPendingPunchProcessed(item.id);
         await _local.save(
           employeeId: '${item.employeeId}',
-          action: response.isCheckOut ? 'check_out' : 'check_in',
+          action: _resolvedLocalAction(item.action, response),
         );
         debugPrint(
-          'AttendanceRepository: Synced offline punch ${item.id} for employee ${item.employeeId}',
+          'AttendanceRepository: Synced offline ${item.action} ${item.id} for employee ${item.employeeId}',
         );
       } on DioException catch (error) {
         if (_isNetworkError(error)) {
           debugPrint('AttendanceRepository: Offline during sync, pausing.');
           break;
+        }
+        final statusCode = error.response?.statusCode;
+        if (statusCode == 460 ||
+            statusCode == 400 ||
+            statusCode == 404 ||
+            statusCode == 422) {
+          await _local.markPendingPunchProcessed(item.id);
+          debugPrint(
+            'AttendanceRepository: Dropped rejected offline ${item.action} ${item.id} (status $statusCode)',
+          );
+          continue;
         }
         debugPrint('AttendanceRepository: Sync error for ${item.id}: $error');
         break;
@@ -115,11 +189,13 @@ class AttendanceRepository {
   Future<void> _enqueueOffline({
     required int employeeId,
     required DateTime timestamp,
+    required String action,
   }) async {
     final pending = PendingPunch(
       id: '${timestamp.microsecondsSinceEpoch}_$employeeId',
       employeeId: employeeId,
       timestamp: timestamp,
+      action: action,
     );
     await _local.enqueuePendingPunch(pending);
   }

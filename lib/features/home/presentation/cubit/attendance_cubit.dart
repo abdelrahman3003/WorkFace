@@ -58,6 +58,7 @@ class AttendanceState {
 class AttendanceCubit extends Cubit<AttendanceState> {
   AttendanceCubit(
     this.cameras, {
+    this.isCheckOut = false,
     AttendanceRepository? repository,
   }) : super(const AttendanceState()) {
     final api = EmployeeApiDataSource(
@@ -74,6 +75,7 @@ class AttendanceCubit extends Cubit<AttendanceState> {
   }
 
   final List<CameraDescription> cameras;
+  final bool isCheckOut;
   late final AttendanceRepository _repository;
   late final FaceIdService _faceService;
   Timer? _timer;
@@ -199,10 +201,15 @@ class AttendanceCubit extends Cubit<AttendanceState> {
       ));
 
       final now = DateTime.now();
-      final result = await _repository.submitPunch(
-        employeeId: numericId,
-        timestamp: now,
-      );
+      final result = isCheckOut
+          ? await _repository.submitSignOut(
+              employeeId: numericId,
+              timestamp: now,
+            )
+          : await _repository.submitSignIn(
+              employeeId: numericId,
+              timestamp: now,
+            );
 
       if (result.isOfflineSaved) {
         emit(AttendanceState(
@@ -218,23 +225,16 @@ class AttendanceCubit extends Cubit<AttendanceState> {
       }
 
       final response = result.response;
-      final isIgnored = response?.ignored ?? false;
-      final entryType = response?.entryType;
-      final fallbackMsg = isIgnored
-          ? AppStrings.punchIgnoredMessage
-          : entryType == 2
-              ? AppStrings.checkOutSuccess
-              : AppStrings.checkInSuccess;
-
       emit(AttendanceState(
         status: AttendanceStatus.success,
         camera: camera,
         resultId: employee?.code ?? employee?.id ?? matchedId,
         employeeName: employee?.name,
-        entryType: entryType,
-        isIgnored: isIgnored,
+        entryType: isCheckOut ? 2 : 1,
+        isIgnored: false,
         timestamp: response?.time ?? result.timestamp,
-        message: response?.message ?? fallbackMsg,
+        message: response?.message ??
+            (isCheckOut ? AppStrings.checkOutSuccess : AppStrings.checkInSuccess),
       ));
     } catch (error) {
       _timer?.cancel();
