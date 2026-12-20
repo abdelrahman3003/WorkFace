@@ -78,5 +78,10 @@
   "out_time_label": "Out",
   "invalid_date_range": "End date must be on or after start date.",
   "max_range_93_days": "Maximum report period is 93 days.",
-  "no_report_data": "No attendance records for this period."
+  "no_report_data": "No attendance records for this period.",
+  "delete_fingerprint": "Delete Fingerprint",
+  "delete_fingerprint_confirm": "Are you sure you want to delete this employee's fingerprint?",
+  "fingerprint_deleted": "Fingerprint deleted successfully.",
+  "delete": "Delete",
+  "cancel": "Cancel"
 }

@@ -57,6 +57,14 @@ class _AttendanceReportView extends StatelessWidget {
             final fromStr = DateFormat('yyyy-MM-dd', 'en').format(state.fromDate);
             final toStr = DateFormat('yyyy-MM-dd', 'en').format(state.toDate);
 
+            final selected = state.selectedEmployee;
+            final employeeName = selected?.localizedName(langCode);
+            final employeeLabel = selected == null
+                ? ''
+                : employeeName != null
+                    ? '$employeeName (${selected.code ?? selected.id})'
+                    : 'ID: ${selected.code ?? selected.id}';
+
             return Column(
               children: [
                 Container(
@@ -70,34 +78,30 @@ class _AttendanceReportView extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      DropdownButtonFormField<Employee>(
-                        initialValue: state.selectedEmployee,
-                        isExpanded: true,
-                        decoration: InputDecoration(
-                          labelText: AppStrings.selectEmployee,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        items: state.employees.map((emp) {
-                          final name = emp.localizedName(langCode) ??
-                              'ID: ${emp.code ?? emp.id}';
-                          return DropdownMenuItem<Employee>(
-                            value: emp,
-                            child: Text(
-                              '$name (${emp.code ?? emp.id})',
-                              overflow: TextOverflow.ellipsis,
+                      if (employeeLabel.isNotEmpty) ...[
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.person_outline,
+                              size: 20,
+                              color: Color(0xFF0D9488),
                             ),
-                          );
-                        }).toList(),
-                        onChanged: (emp) {
-                          cubit.selectEmployee(emp);
-                          if (emp != null) cubit.loadReport();
-                        },
-                      ),
-                      const SizedBox(height: 10),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                employeeLabel,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF0F172A),
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                       Row(
                         children: [
                           Expanded(

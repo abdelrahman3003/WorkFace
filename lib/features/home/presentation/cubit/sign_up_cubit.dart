@@ -6,6 +6,7 @@ import 'package:kiosk_attendance/features/auth/data/data_sources/token_storage.d
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/services/dio_client.dart';
+import '../../../../core/utils/api_error_parser.dart';
 import '../../data/data_sources/employee_api_data_source.dart';
 import '../../data/data_sources/employee_cache.dart';
 import '../../data/data_sources/local_face_data_source.dart';
@@ -42,6 +43,47 @@ class SignUpCubit extends Cubit<SignUpState> {
           {required int employeeId, required String fingerprintTemplate}) =>
       _api.registerFingerprint(
           employeeId: employeeId, fingerprintTemplate: fingerprintTemplate);
+
+  Future<bool> deleteEmployeeFingerprint(String employeeId) async {
+    try {
+      final localFaces = await _faces.readAll();
+      String? fingerprintUid;
+      for (final face in localFaces) {
+        if (face.employeeId == employeeId) {
+          fingerprintUid = face.fingerprintUid;
+          break;
+        }
+      }
+
+      if (fingerprintUid == null || fingerprintUid.isEmpty) {
+        final numericId = int.tryParse(employeeId);
+        if (numericId != null) {
+          final remoteFaces = await _api.fetchFingerprints(employeeId: numericId);
+          for (final face in remoteFaces) {
+            if (face.employeeId == employeeId &&
+                face.fingerprintUid != null &&
+                face.fingerprintUid!.isNotEmpty) {
+              fingerprintUid = face.fingerprintUid;
+              break;
+            }
+          }
+        }
+      }
+
+      if (fingerprintUid != null && fingerprintUid.isNotEmpty) {
+        await _api.deleteFingerprint(fingerprintUid);
+      }
+
+      await _faces.deleteByEmployeeId(employeeId);
+      return true;
+    } catch (error) {
+      emit(SignUpState(
+        status: SignUpStatus.failure,
+        message: parseApiError(error, fallback: AppStrings.failed),
+      ));
+      return false;
+    }
+  }
 
   Future<List<Employee>> loadEmployees() async {
     if (EmployeeCache.instance.employees.isEmpty) {

@@ -88,4 +88,9 @@ class AppStrings {
   static String get invalidDateRange => 'invalid_date_range'.tr();
   static String get maxRange93Days => 'max_range_93_days'.tr();
   static String get noReportData => 'no_report_data'.tr();
+  static String get deleteFingerprint => 'delete_fingerprint'.tr();
+  static String get deleteFingerprintConfirm => 'delete_fingerprint_confirm'.tr();
+  static String get fingerprintDeleted => 'fingerprint_deleted'.tr();
+  static String get delete => 'delete'.tr();
+  static String get cancel => 'cancel'.tr();
 }

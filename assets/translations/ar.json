@@ -78,5 +78,10 @@
   "out_time_label": "خروج",
   "invalid_date_range": "يجب أن يكون تاريخ النهاية بعد أو مساوياً لتاريخ البداية.",
   "max_range_93_days": "الحد الأقصى لفترة التقرير هو 93 يوماً.",
-  "no_report_data": "لا توجد سجلات حضور لهذه الفترة."
+  "no_report_data": "لا توجد سجلات حضور لهذه الفترة.",
+  "delete_fingerprint": "حذف البصمة",
+  "delete_fingerprint_confirm": "هل أنت متأكد من حذف بصمة هذا الموظف؟",
+  "fingerprint_deleted": "تم حذف البصمة بنجاح.",
+  "delete": "حذف",
+  "cancel": "إلغاء"
 }

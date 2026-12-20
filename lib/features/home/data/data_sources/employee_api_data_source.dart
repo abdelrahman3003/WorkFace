@@ -106,6 +106,38 @@ class EmployeeApiDataSource {
     return faces;
   }
 
+  Future<void> deleteFingerprint(String fingerprintUid) async {
+    final token = await _tokenStorage.read();
+    await _dio.delete(
+      'https://api.bsmarthr.com/gw/Attendance/EmployeeFingerprints/$fingerprintUid',
+      options: Options(headers: {
+        'language-code': 'ar',
+        'Authorization': 'Bearer $token',
+      }),
+    );
+  }
+
+  Future<void> updateFingerprint({
+    required String fingerprintUid,
+    required int employeeId,
+    required String fingerprintTemplate,
+  }) async {
+    final token = await _tokenStorage.read();
+    await _dio.put(
+      'https://api.bsmarthr.com/gw/Attendance/EmployeeFingerprints/$fingerprintUid',
+      options: Options(headers: {
+        'Content-Type': 'application/json',
+        'language-code': 'ar',
+        'Authorization': 'Bearer $token',
+      }),
+      data: {
+        'uid': fingerprintUid,
+        'employeeId': employeeId,
+        'template': fingerprintTemplate,
+      },
+    );
+  }
+
   Future<AttendanceReport> fetchAttendanceReport({
     required int employeeId,
     required DateTime fromDate,

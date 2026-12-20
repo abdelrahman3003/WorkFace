@@ -19,6 +19,13 @@ class LocalFaceDataSource {
     await replaceAll(updated);
   }
 
+  Future<void> deleteByEmployeeId(String employeeId) async {
+    final faces = await readAll();
+    final remaining =
+        faces.where((item) => item.employeeId != employeeId).toList();
+    await replaceAll(remaining);
+  }
+
   Future<void> replaceAll(List<EmployeeFace> faces) async {
     final preferences = _preferences ?? await SharedPreferences.getInstance();
     await preferences.setStringList(

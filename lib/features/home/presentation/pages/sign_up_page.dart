@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:camera/camera.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -73,6 +75,47 @@ class _SignUpPageState extends State<SignUpPage> {
     if (!mounted || employee == null) return;
     final hasFace = _registeredEmployeeIds.contains(employee.id);
     await _openEmployeeDestination(employee, hasFace);
+  }
+
+  Future<bool> _confirmAndDeleteFingerprint(Employee employee) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(AppStrings.deleteFingerprint),
+        content: Text(AppStrings.deleteFingerprintConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(AppStrings.cancel),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+            ),
+            child: Text(AppStrings.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return false;
+
+    final deleted = await _cubit.deleteEmployeeFingerprint(employee.id);
+    if (!mounted) return false;
+    if (deleted) {
+      await _loadData();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppStrings.fingerprintDeleted),
+            backgroundColor: const Color(0xFF16A34A),
+          ),
+        );
+      }
+    }
+    return false;
   }
 
   @override
@@ -178,8 +221,9 @@ class _SignUpPageState extends State<SignUpPage> {
                                       final subtitle = position != null
                                           ? '$position • $idPart'
                                           : idPart;
-                                      return Card(
+                                      final card = Card(
                                         elevation: 0,
+                                        margin: EdgeInsets.zero,
                                         color: Colors.white,
                                         shape: RoundedRectangleBorder(
                                           borderRadius:
@@ -219,6 +263,15 @@ class _SignUpPageState extends State<SignUpPage> {
                                           },
                                         ),
                                       );
+
+                                      if (!hasFace) return card;
+
+                                      return _SwipeableEmployeeCard(
+                                        onDelete: () =>
+                                            _confirmAndDeleteFingerprint(
+                                                employee),
+                                        child: card,
+                                      );
                                     },
                                   ),
                       ),
@@ -230,4 +283,119 @@ class _SignUpPageState extends State<SignUpPage> {
           ),
         ),
       );
+}
+
+
+class _SwipeableEmployeeCard extends StatefulWidget {
+  const _SwipeableEmployeeCard({
+    required this.child,
+    required this.onDelete,
+  });
+
+  final Widget child;
+  final Future<bool> Function() onDelete;
+
+  @override
+  State<_SwipeableEmployeeCard> createState() => _SwipeableEmployeeCardState();
+}
+
+class _SwipeableEmployeeCardState extends State<_SwipeableEmployeeCard> {
+  double _dragOffset = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final isRtl = Directionality.of(context) == ui.TextDirection.rtl;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final actionWidth = constraints.maxWidth * 0.25;
+
+        return Stack(
+          alignment: AlignmentDirectional.centerEnd,
+          children: [
+            if (_dragOffset != 0)
+              Positioned.fill(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: SizedBox(
+                    width: actionWidth,
+                    height: double.infinity,
+                    child: Material(
+                      color: const Color(0xFFDC2626),
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () async {
+                          await widget.onDelete();
+                          if (mounted) {
+                            setState(() => _dragOffset = 0);
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 6),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.delete_outline_rounded,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  AppStrings.deleteFingerprint,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            GestureDetector(
+              onHorizontalDragUpdate: (details) {
+                setState(() {
+                  if (isRtl) {
+                    _dragOffset =
+                        (_dragOffset + details.delta.dx).clamp(0.0, actionWidth);
+                  } else {
+                    _dragOffset = (_dragOffset + details.delta.dx)
+                        .clamp(-actionWidth, 0.0);
+                  }
+                });
+              },
+              onHorizontalDragEnd: (_) {
+                setState(() {
+                  final threshold = actionWidth * 0.4;
+                  if (isRtl) {
+                    _dragOffset = _dragOffset >= threshold ? actionWidth : 0.0;
+                  } else {
+                    _dragOffset =
+                        _dragOffset <= -threshold ? -actionWidth : 0.0;
+                  }
+                });
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                curve: Curves.easeOut,
+                transform: Matrix4.translationValues(_dragOffset, 0, 0),
+                child: widget.child,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
