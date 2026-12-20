@@ -102,7 +102,45 @@ class _SignUpPageState extends State<SignUpPage> {
     );
     if (confirmed != true || !mounted) return false;
 
-    final deleted = await _cubit.deleteEmployeeFingerprint(employee.id);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(color: Color(0xFF0D9488)),
+              const SizedBox(height: 16),
+              Text(
+                AppStrings.deleting,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final bool deleted;
+    try {
+      deleted = await _cubit.deleteEmployeeFingerprint(employee.id);
+    } finally {
+      if (mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+    }
+
     if (!mounted) return false;
     if (deleted) {
       await _loadData();

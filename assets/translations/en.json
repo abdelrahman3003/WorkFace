@@ -83,5 +83,6 @@
   "delete_fingerprint_confirm": "Are you sure you want to delete this employee's fingerprint?",
   "fingerprint_deleted": "Fingerprint deleted successfully.",
   "delete": "Delete",
+  "deleting": "Deleting...",
   "cancel": "Cancel"
 }

@@ -92,5 +92,6 @@ class AppStrings {
   static String get deleteFingerprintConfirm => 'delete_fingerprint_confirm'.tr();
   static String get fingerprintDeleted => 'fingerprint_deleted'.tr();
   static String get delete => 'delete'.tr();
+  static String get deleting => 'deleting'.tr();
   static String get cancel => 'cancel'.tr();
 }

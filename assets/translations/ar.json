@@ -83,5 +83,6 @@
   "delete_fingerprint_confirm": "هل أنت متأكد من حذف بصمة هذا الموظف؟",
   "fingerprint_deleted": "تم حذف البصمة بنجاح.",
   "delete": "حذف",
+  "deleting": "جاري الحذف...",
   "cancel": "إلغاء"
 }
