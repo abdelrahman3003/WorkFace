@@ -64,8 +64,8 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
         return;
       }
       _camera = controller;
-      _cubit.setCapturing();
-      final existingFaces = await _cubit.loadExistingFaces();
+      _cubit.setCapturing(AppStrings.capturingSampleProgress(0, 3));
+      final existingFaces = await _cubit.loadExistingFaces(syncRemote: true);
       await _faceService.initialize(existingFaces);
       await Future<void>.delayed(const Duration(milliseconds: 800));
       if (mounted) {
@@ -79,29 +79,72 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
   Future<void> _capture() async {
     final camera = _camera;
     if (camera == null || !camera.value.isInitialized) return;
-    _cubit.setCapturing();
-    Object? lastError;
-    for (var attempt = 0; attempt < 5; attempt++) {
+    const requiredSamples = 3;
+    const maxAttempts = 10;
+
+    _cubit.setCapturing(AppStrings.capturingSampleProgress(0, requiredSamples));
+    final samples = <List<double>>[];
+    String? lastError;
+
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
       if (!mounted) return;
       try {
-        final faceId =
+        final sample =
             await _faceService.createFaceId(await camera.takePicture());
-        final matchedEmployeeId = _faceService.match(faceId);
-        if (matchedEmployeeId != null) {
+
+        // Check every captured frame against all existing employees' faces
+        final matchedEmployeeId = _faceService.match(sample);
+        if (matchedEmployeeId != null &&
+            matchedEmployeeId != widget.employee.id) {
           _cubit.setFailure(AppStrings.faceAlreadyRegistered);
           return;
         }
-        await _cubit.saveFace(
-          employeeId: widget.employee.id,
-          faceId: faceId,
+
+        // Ensure all 3 enrollment frames are consistent with each other
+        if (samples.isNotEmpty) {
+          final consistency =
+              _faceService.cosineSimilarity(samples.first, sample);
+          if (consistency < FaceIdService.enrollmentConsistencyThreshold) {
+            samples.clear();
+            lastError = AppStrings.faceFramesInconsistent;
+            _cubit.setCapturing(AppStrings.faceFramesInconsistent);
+            await Future<void>.delayed(const Duration(milliseconds: 450));
+            continue;
+          }
+        }
+
+        samples.add(sample);
+        _cubit.setCapturing(
+          AppStrings.capturingSampleProgress(samples.length, requiredSamples),
         );
-        return;
+
+        if (samples.length >= requiredSamples) {
+          final centroid = _faceService.averageEmbeddings(samples);
+          final matchedCentroid = _faceService.match(centroid);
+          if (matchedCentroid != null &&
+              matchedCentroid != widget.employee.id) {
+            _cubit.setFailure(AppStrings.faceAlreadyRegistered);
+            return;
+          }
+
+          await _cubit.saveFace(
+            employeeId: widget.employee.id,
+            faceId: centroid,
+          );
+          return;
+        }
+
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+      } on StateError catch (error) {
+        lastError = error.message;
+        _cubit.setCapturing(error.message);
+        await Future<void>.delayed(const Duration(milliseconds: 450));
       } catch (error) {
-        lastError = error;
-        await Future<void>.delayed(const Duration(milliseconds: 500));
+        lastError = error.toString();
+        await Future<void>.delayed(const Duration(milliseconds: 450));
       }
     }
-    _cubit.setFailure(lastError?.toString() ?? AppStrings.registrationFailed);
+    _cubit.setFailure(lastError ?? AppStrings.registrationFailed);
   }
 
   Future<void> _showSuccessDialog() async {
@@ -234,7 +277,20 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
                             alignment: Alignment.center,
                             children: [
                               if (_camera?.value.isInitialized == true)
-                                SizedBox.expand(child: CameraPreview(_camera!))
+                                SizedBox.expand(
+                                  child: FittedBox(
+                                    fit: BoxFit.cover,
+                                    child: SizedBox(
+                                      width:
+                                          _camera!.value.previewSize?.height ??
+                                              1,
+                                      height:
+                                          _camera!.value.previewSize?.width ??
+                                              1,
+                                      child: CameraPreview(_camera!),
+                                    ),
+                                  ),
+                                )
                               else
                                 const ColoredBox(
                                   color: Color(0xFFE2E8F0),
@@ -288,7 +344,8 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
                         )
                       else
                         Text(
-                          AppStrings.captureFaceId,
+                          state.message ?? AppStrings.captureFaceId,
+                          textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: Color(0xFF0D9488),
                             fontWeight: FontWeight.bold,

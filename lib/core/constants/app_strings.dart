@@ -94,4 +94,11 @@ class AppStrings {
   static String get delete => 'delete'.tr();
   static String get deleting => 'deleting'.tr();
   static String get cancel => 'cancel'.tr();
+  static String get faceTooFar => 'face_too_far'.tr();
+  static String get faceNotCentered => 'face_not_centered'.tr();
+  static String get lightingTooDark => 'lighting_too_dark'.tr();
+  static String get lightingTooBright => 'lighting_too_bright'.tr();
+  static String get faceFramesInconsistent => 'face_frames_inconsistent'.tr();
+  static String capturingSampleProgress(int current, int total) =>
+      'capturing_sample_progress'.tr(args: ['$current', '$total']);
 }

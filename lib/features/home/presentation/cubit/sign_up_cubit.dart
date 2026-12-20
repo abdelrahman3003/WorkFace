@@ -32,9 +32,21 @@ class SignUpCubit extends Cubit<SignUpState> {
   final LocalFaceDataSource _faces;
   final EmployeeApiDataSource _api;
 
-  Future<List<EmployeeFace>> loadExistingFaces() => _faces.readAll();
+  Future<List<EmployeeFace>> loadExistingFaces({bool syncRemote = false}) async {
+    if (syncRemote) {
+      try {
+        final remote = await _api.fetchFingerprints();
+        await _faces.replaceAll(remote);
+        return remote;
+      } catch (_) {
+        // Offline or network issue: fall back to local cache
+      }
+    }
+    return _faces.readAll();
+  }
 
-  void setCapturing() => emit(const SignUpState(status: SignUpStatus.capturing));
+  void setCapturing([String? message]) =>
+      emit(SignUpState(status: SignUpStatus.capturing, message: message));
 
   void setFailure(String message) =>
       emit(SignUpState(status: SignUpStatus.failure, message: message));

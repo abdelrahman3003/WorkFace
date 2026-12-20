@@ -84,5 +84,11 @@
   "fingerprint_deleted": "Fingerprint deleted successfully.",
   "delete": "Delete",
   "deleting": "Deleting...",
-  "cancel": "Cancel"
+  "cancel": "Cancel",
+  "face_too_far": "Move closer to the camera.",
+  "face_not_centered": "Look straight at the camera.",
+  "lighting_too_dark": "Lighting is too dark. Please move to a brighter area.",
+  "lighting_too_bright": "Lighting is too bright. Avoid direct glare.",
+  "capturing_sample_progress": "Capturing face ({}/{})...",
+  "face_frames_inconsistent": "Please hold still in front of the camera."
 }
