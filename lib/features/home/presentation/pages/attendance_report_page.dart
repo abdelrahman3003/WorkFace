@@ -143,51 +143,55 @@ class _AttendanceReportView extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton.icon(
+                            child: _DateFilterButton(
+                              label: AppStrings.fromDate,
+                              dateText: fromStr,
                               onPressed: () => _pickDate(
                                 context,
                                 initial: fromDate,
                                 onSelected: cubit.setFromDate,
                               ),
-                              icon: const Icon(Icons.date_range_outlined,
-                                  size: 16),
-                              label: Text('${AppStrings.fromDate}\n$fromStr',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(fontSize: 12)),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: OutlinedButton.icon(
+                            child: _DateFilterButton(
+                              label: AppStrings.toDate,
+                              dateText: toStr,
                               onPressed: () => _pickDate(
                                 context,
                                 initial: toDate,
                                 onSelected: cubit.setToDate,
                               ),
-                              icon: const Icon(Icons.date_range_outlined,
-                                  size: 16),
-                              label: Text('${AppStrings.toDate}\n$toStr',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(fontSize: 12)),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          ElevatedButton(
-                            onPressed: state is AttendanceReportLoading
-                                ? null
-                                : cubit.loadReport,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF0D9488),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: Text(AppStrings.loadReport),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: state is AttendanceReportLoading
+                              ? null
+                              : cubit.loadReport,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0D9488),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              AppStrings.loadReport,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -254,47 +258,67 @@ class _SummaryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        _SummaryChip(
-          label: AppStrings.presentDays,
-          value: '${summary.presentDays}',
-          color: const Color(0xFF16A34A),
+    final items = [
+      _SummaryChip(
+        label: AppStrings.presentDays,
+        value: '${summary.presentDays}',
+        color: const Color(0xFF16A34A),
+      ),
+      _SummaryChip(
+        label: AppStrings.absentDays,
+        value: '${summary.absentDays}',
+        color: const Color(0xFFDC2626),
+      ),
+      _SummaryChip(
+        label: AppStrings.vacationDays,
+        value: '${summary.vacationDays}',
+        color: const Color(0xFF0284C7),
+      ),
+      _SummaryChip(
+        label: AppStrings.totalWorkMinutes,
+        value: '${summary.totalWorkMinutes}',
+        color: const Color(0xFF0D9488),
+      ),
+      _SummaryChip(
+        label: AppStrings.latenessMinutes,
+        value: '${summary.latenessMinutes}',
+        color: const Color(0xFFD97706),
+      ),
+      _SummaryChip(
+        label: AppStrings.earlyLeaveMinutes,
+        value: '${summary.earlyLeaveMinutes}',
+        color: const Color(0xFFD97706),
+      ),
+      _SummaryChip(
+        label: AppStrings.overtimeMinutes,
+        value: '${summary.overtimeMinutes}',
+        color: const Color(0xFF7C3AED),
+      ),
+    ];
+
+    final rows = <Widget>[];
+    for (var i = 0; i < items.length; i += 3) {
+      if (rows.isNotEmpty) {
+        rows.add(const SizedBox(height: 8));
+      }
+      rows.add(
+        Row(
+          children: [
+            Expanded(child: items[i]),
+            const SizedBox(width: 8),
+            Expanded(
+              child: i + 1 < items.length ? items[i + 1] : const SizedBox(),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: i + 2 < items.length ? items[i + 2] : const SizedBox(),
+            ),
+          ],
         ),
-        _SummaryChip(
-          label: AppStrings.absentDays,
-          value: '${summary.absentDays}',
-          color: const Color(0xFFDC2626),
-        ),
-        _SummaryChip(
-          label: AppStrings.vacationDays,
-          value: '${summary.vacationDays}',
-          color: const Color(0xFF0284C7),
-        ),
-        _SummaryChip(
-          label: AppStrings.totalWorkMinutes,
-          value: '${summary.totalWorkMinutes}',
-          color: const Color(0xFF0D9488),
-        ),
-        _SummaryChip(
-          label: AppStrings.latenessMinutes,
-          value: '${summary.latenessMinutes}',
-          color: const Color(0xFFD97706),
-        ),
-        _SummaryChip(
-          label: AppStrings.earlyLeaveMinutes,
-          value: '${summary.earlyLeaveMinutes}',
-          color: const Color(0xFFD97706),
-        ),
-        _SummaryChip(
-          label: AppStrings.overtimeMinutes,
-          value: '${summary.overtimeMinutes}',
-          color: const Color(0xFF7C3AED),
-        ),
-      ],
-    );
+      );
+    }
+
+    return Column(children: rows);
   }
 }
 
@@ -312,8 +336,7 @@ class _SummaryChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 105,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -321,21 +344,27 @@ class _SummaryChip extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: color,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
           ),
           const SizedBox(height: 2),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Color(0xFF64748B),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 11,
+                color: Color(0xFF64748B),
+              ),
             ),
           ),
         ],
@@ -387,14 +416,20 @@ class _DayCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  day.dayDate,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: Color(0xFF0F172A),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      day.dayDate,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -466,6 +501,67 @@ class _DayCard extends StatelessWidget {
                 ],
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DateFilterButton extends StatelessWidget {
+  const _DateFilterButton({
+    required this.label,
+    required this.dateText,
+    required this.onPressed,
+  });
+
+  final String label;
+  final String dateText;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        side: const BorderSide(color: Color(0xFFCBD5E1)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.date_range_outlined,
+              size: 16,
+              color: Color(0xFF0D9488),
+            ),
+            const SizedBox(width: 6),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+                Text(
+                  dateText,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),

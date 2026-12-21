@@ -90,5 +90,6 @@
   "lighting_too_dark": "الإضاءة ضعيفة جداً. يرجى الانتقال لمكان أكثر إضاءة.",
   "lighting_too_bright": "الإضاءة ساطعة جداً. يرجى تجنب الإضاءة المباشرة.",
   "capturing_sample_progress": "جاري التقاط البصمة ({}/{})...",
-  "face_frames_inconsistent": "يرجى الثبات أمام الكاميرا أثناء التسجيل."
+  "face_frames_inconsistent": "يرجى الثبات أمام الكاميرا أثناء التسجيل.",
+  "place_full_face_inside_circle": "يرجى وضع الوجه بالكامل داخل الدائرة."
 }

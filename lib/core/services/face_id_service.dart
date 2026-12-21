@@ -13,6 +13,7 @@ import '../utils/repo_result.dart';
 
 class FaceIdService {
   static const threshold = 0.62;
+  static const duplicateThreshold = 0.52;
   static const enrollmentConsistencyThreshold = 0.72;
   static const _size = 112;
   static const _outputSize = 128;
@@ -74,7 +75,10 @@ class FaceIdService {
     }
   }
 
-  Future<List<double>> createFaceId(XFile photo) async {
+  Future<List<double>> createFaceId(
+    XFile photo, {
+    bool isEnrollment = false,
+  }) async {
     final file = File(photo.path);
     try {
       final detector = _detector;
@@ -104,73 +108,142 @@ class FaceIdService {
       final detectedFace = faces.single;
       final box = detectedFace.boundingBox;
 
-      // 1. Distance / size validation
+      _validateFullFaceInsideOval(decoded, detectedFace);
+
       final boxWidth = box.width;
       final boxHeight = box.height;
-      if (boxWidth < 90 || boxHeight < 90 || boxWidth < decoded.width * 0.18) {
+      if (boxWidth < 90 || boxHeight < 90 || boxWidth < decoded.width * 0.25) {
         throw StateError(AppStrings.faceTooFar);
       }
 
-      // 2. Head pose / angle validation
+      final maxYaw = isEnrollment ? 12.0 : 18.0;
+      final maxPitch = isEnrollment ? 12.0 : 16.0;
+      final maxRoll = isEnrollment ? 15.0 : 20.0;
       final yaw = detectedFace.headEulerAngleY ?? 0.0;
       final pitch = detectedFace.headEulerAngleX ?? 0.0;
       final roll = detectedFace.headEulerAngleZ ?? 0.0;
-      if (yaw.abs() > 22.0 || pitch.abs() > 20.0 || roll.abs() > 25.0) {
+      if (yaw.abs() > maxYaw ||
+          pitch.abs() > maxPitch ||
+          roll.abs() > maxRoll) {
         throw StateError(AppStrings.faceNotCentered);
       }
 
-      // 3. Eye-level roll alignment & 1:1 square crop (no aspect distortion)
       final alignedCrop = _extractAlignedSquareFace(decoded, detectedFace);
-
-      // 4. Lighting validation & gentle exposure normalization
       final normalizedFace = _validateAndBalanceLighting(alignedCrop);
+      final flippedFace = img.flipHorizontal(img.Image.from(normalizedFace));
 
-      final Object input = _channelsFirst
-          ? [
-              List.generate(
-                3,
-                (channel) => List.generate(
-                  _size,
-                  (row) => List.generate(_size, (column) {
-                    final pixel = normalizedFace.getPixel(column, row);
-                    final value = channel == 0
-                        ? pixel.r
-                        : channel == 1
-                            ? pixel.g
-                            : pixel.b;
-                    return (value - 127.5) / 128.0;
-                  }),
-                ),
-              )
-            ]
-          : [
-              List.generate(
-                _size,
-                (row) => List.generate(_size, (column) {
-                  final pixel = normalizedFace.getPixel(column, row);
-                  return [
-                    (pixel.r - 127.5) / 128.0,
-                    (pixel.g - 127.5) / 128.0,
-                    (pixel.b - 127.5) / 128.0,
-                  ];
-                }),
-              )
-            ];
-
-      final output = List.generate(
-          _outputBatchSize, (_) => List<double>.filled(_outputSize, 0));
-      if (_inputCount > 1) {
-        interpreter.runForMultipleInputs([input, input], {0: output});
-      } else {
-        interpreter.run(input, output);
-      }
-      return _normalize(output.first);
+      final originalEmbedding = _runInference(interpreter, normalizedFace);
+      final flippedEmbedding = _runInference(interpreter, flippedFace);
+      return averageEmbeddings([originalEmbedding, flippedEmbedding]);
     } finally {
       try {
         if (await file.exists()) {
           await file.delete();
         }
       } catch (_) {}
+    }
+  }
+
+  List<double> _runInference(Interpreter interpreter, img.Image faceCrop) {
+    final Object input = _channelsFirst
+        ? [
+            List.generate(
+              3,
+              (channel) => List.generate(
+                _size,
+                (row) => List.generate(_size, (column) {
+                  final pixel = faceCrop.getPixel(column, row);
+                  final value = channel == 0
+                      ? pixel.r
+                      : channel == 1
+                          ? pixel.g
+                          : pixel.b;
+                  return (value - 127.5) / 128.0;
+                }),
+              ),
+            )
+          ]
+        : [
+            List.generate(
+              _size,
+              (row) => List.generate(_size, (column) {
+                final pixel = faceCrop.getPixel(column, row);
+                return [
+                  (pixel.r - 127.5) / 128.0,
+                  (pixel.g - 127.5) / 128.0,
+                  (pixel.b - 127.5) / 128.0,
+                ];
+              }),
+            )
+          ];
+
+    final output = List.generate(
+        _outputBatchSize, (_) => List<double>.filled(_outputSize, 0));
+    if (_inputCount > 1) {
+      interpreter.runForMultipleInputs([input, input], {0: output});
+    } else {
+      interpreter.run(input, output);
+    }
+    return _normalize(output.first);
+  }
+
+  void _validateFullFaceInsideOval(img.Image decoded, Face detectedFace) {
+    final box = detectedFace.boundingBox;
+    const edgeMargin = 12.0;
+
+    if (box.left < edgeMargin ||
+        box.top < edgeMargin ||
+        box.right > decoded.width - edgeMargin ||
+        box.bottom > decoded.height - edgeMargin) {
+      throw StateError(AppStrings.placeFullFaceInsideCircle);
+    }
+
+    final aspectRatio = box.width / box.height;
+    if (aspectRatio < 0.55 || aspectRatio > 1.35) {
+      throw StateError(AppStrings.placeFullFaceInsideCircle);
+    }
+
+    if (box.width > decoded.width * 0.72) {
+      throw StateError(AppStrings.placeFullFaceInsideCircle);
+    }
+
+    final requiredLandmarks = [
+      detectedFace.landmarks[FaceLandmarkType.leftEye],
+      detectedFace.landmarks[FaceLandmarkType.rightEye],
+      detectedFace.landmarks[FaceLandmarkType.noseBase],
+      detectedFace.landmarks[FaceLandmarkType.bottomMouth],
+      detectedFace.landmarks[FaceLandmarkType.leftMouth],
+      detectedFace.landmarks[FaceLandmarkType.rightMouth],
+    ];
+    if (requiredLandmarks.any((landmark) => landmark == null)) {
+      throw StateError(AppStrings.placeFullFaceInsideCircle);
+    }
+
+    bool isInsideOval(double x, double y) {
+      final dx = (x / decoded.width - 0.5) / 0.38;
+      final dy = (y / decoded.height - 0.5) / 0.42;
+      return (dx * dx + dy * dy) <= 1.0;
+    }
+
+    final boundaryPoints = [
+      (box.center.dx, box.center.dy),
+      (box.center.dx, box.top),
+      (box.center.dx, box.bottom),
+      (box.left, box.center.dy),
+      (box.right, box.center.dy),
+    ];
+
+    for (final point in boundaryPoints) {
+      if (!isInsideOval(point.$1, point.$2)) {
+        throw StateError(AppStrings.placeFullFaceInsideCircle);
+      }
+    }
+
+    for (final landmark in requiredLandmarks) {
+      final pos = landmark!.position;
+      if (!isInsideOval(pos.x.toDouble(), pos.y.toDouble())) {
+        throw StateError(AppStrings.placeFullFaceInsideCircle);
+      }
     }
   }
 
@@ -280,7 +353,8 @@ class FaceIdService {
     return adjusted;
   }
 
-  String? match(List<double> faceId) {
+  String? match(List<double> faceId, {double? minThreshold}) {
+    final activeThreshold = minThreshold ?? threshold;
     final normalizedQuery = _normalize(faceId);
     EmployeeFace? bestMatch;
     var bestScore = 0.0;
@@ -292,8 +366,8 @@ class FaceIdService {
       }
     }
     debugPrint(
-        'FaceIdService best match: ${bestMatch?.employeeId} score=$bestScore (threshold=$threshold)');
-    if (bestScore < threshold) return null;
+        'FaceIdService best match: ${bestMatch?.employeeId} score=$bestScore (threshold=$activeThreshold)');
+    if (bestScore < activeThreshold) return null;
     return bestMatch?.employeeId;
   }
 

@@ -89,18 +89,21 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       if (!mounted) return;
       try {
-        final sample =
-            await _faceService.createFaceId(await camera.takePicture());
+        final sample = await _faceService.createFaceId(
+          await camera.takePicture(),
+          isEnrollment: true,
+        );
 
-        // Check every captured frame against all existing employees' faces
-        final matchedEmployeeId = _faceService.match(sample);
+        final matchedEmployeeId = _faceService.match(
+          sample,
+          minThreshold: FaceIdService.duplicateThreshold,
+        );
         if (matchedEmployeeId != null &&
             matchedEmployeeId != widget.employee.id) {
           _cubit.setFailure(AppStrings.faceAlreadyRegistered);
           return;
         }
 
-        // Ensure all 3 enrollment frames are consistent with each other
         if (samples.isNotEmpty) {
           final consistency =
               _faceService.cosineSimilarity(samples.first, sample);
@@ -120,7 +123,10 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
 
         if (samples.length >= requiredSamples) {
           final centroid = _faceService.averageEmbeddings(samples);
-          final matchedCentroid = _faceService.match(centroid);
+          final matchedCentroid = _faceService.match(
+            centroid,
+            minThreshold: FaceIdService.duplicateThreshold,
+          );
           if (matchedCentroid != null &&
               matchedCentroid != widget.employee.id) {
             _cubit.setFailure(AppStrings.faceAlreadyRegistered);

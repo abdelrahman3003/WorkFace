@@ -90,5 +90,6 @@
   "lighting_too_dark": "Lighting is too dark. Please move to a brighter area.",
   "lighting_too_bright": "Lighting is too bright. Avoid direct glare.",
   "capturing_sample_progress": "Capturing face ({}/{})...",
-  "face_frames_inconsistent": "Please hold still in front of the camera."
+  "face_frames_inconsistent": "Please hold still in front of the camera.",
+  "place_full_face_inside_circle": "Place your full face inside the circle."
 }

@@ -108,6 +108,8 @@ class AppStrings {
   static String get lightingTooDark => 'lighting_too_dark'.tr();
   static String get lightingTooBright => 'lighting_too_bright'.tr();
   static String get faceFramesInconsistent => 'face_frames_inconsistent'.tr();
+  static String get placeFullFaceInsideCircle =>
+      'place_full_face_inside_circle'.tr();
   static String capturingSampleProgress(int current, int total) =>
       'capturing_sample_progress'.tr(args: ['$current', '$total']);
 }
