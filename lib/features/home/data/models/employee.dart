@@ -85,9 +85,13 @@ class Employee {
     }
 
     final parts = [
-      normalized['firstname'] ?? normalized['firstnamear'] ?? normalized['firstnameen'],
+      normalized['firstname'] ??
+          normalized['firstnamear'] ??
+          normalized['firstnameen'],
       normalized['middlename'] ?? normalized['secondname'],
-      normalized['lastname'] ?? normalized['lastnamear'] ?? normalized['lastnameen'],
+      normalized['lastname'] ??
+          normalized['lastnamear'] ??
+          normalized['lastnameen'],
     ]
         .whereType<String>()
         .map((s) => s.trim())

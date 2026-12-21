@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/di/service_locator.dart';
 import '../../data/models/attendance_report.dart';
 import '../../data/models/employee.dart';
-import '../cubit/attendance_report_cubit.dart';
+import '../cubit/attendance_report/attendance_report_cubit.dart';
 
 class AttendanceReportPage extends StatelessWidget {
   const AttendanceReportPage({super.key, this.initialEmployee});
@@ -15,7 +16,7 @@ class AttendanceReportPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) =>
-          AttendanceReportCubit(initialEmployee: initialEmployee)..initialize(),
+          sl<AttendanceReportCubit>(param1: initialEmployee)..initialize(),
       child: const _AttendanceReportView(),
     );
   }
@@ -54,10 +55,47 @@ class _AttendanceReportView extends StatelessWidget {
         child: BlocBuilder<AttendanceReportCubit, AttendanceReportState>(
           builder: (context, state) {
             final cubit = context.read<AttendanceReportCubit>();
-            final fromStr = DateFormat('yyyy-MM-dd', 'en').format(state.fromDate);
-            final toStr = DateFormat('yyyy-MM-dd', 'en').format(state.toDate);
 
-            final selected = state.selectedEmployee;
+            final (fromDate, toDate, selected) = switch (state) {
+              AttendanceReportInitial(:final fromDate, :final toDate) => (
+                  fromDate,
+                  toDate,
+                  null,
+                ),
+              AttendanceReportEmpty(:final fromDate, :final toDate) => (
+                  fromDate,
+                  toDate,
+                  null,
+                ),
+              AttendanceReportReady(
+                :final fromDate,
+                :final toDate,
+                :final selectedEmployee,
+              ) =>
+                (fromDate, toDate, selectedEmployee),
+              AttendanceReportLoading(
+                :final fromDate,
+                :final toDate,
+                :final selectedEmployee,
+              ) =>
+                (fromDate, toDate, selectedEmployee),
+              AttendanceReportLoaded(
+                :final fromDate,
+                :final toDate,
+                :final selectedEmployee,
+              ) =>
+                (fromDate, toDate, selectedEmployee),
+              AttendanceReportError(
+                :final fromDate,
+                :final toDate,
+                :final selectedEmployee,
+              ) =>
+                (fromDate, toDate, selectedEmployee),
+            };
+
+            final fromStr = DateFormat('yyyy-MM-dd', 'en').format(fromDate);
+            final toStr = DateFormat('yyyy-MM-dd', 'en').format(toDate);
+
             final employeeName = selected?.localizedName(langCode);
             final employeeLabel = selected == null
                 ? ''
@@ -108,7 +146,7 @@ class _AttendanceReportView extends StatelessWidget {
                             child: OutlinedButton.icon(
                               onPressed: () => _pickDate(
                                 context,
-                                initial: state.fromDate,
+                                initial: fromDate,
                                 onSelected: cubit.setFromDate,
                               ),
                               icon: const Icon(Icons.date_range_outlined,
@@ -123,7 +161,7 @@ class _AttendanceReportView extends StatelessWidget {
                             child: OutlinedButton.icon(
                               onPressed: () => _pickDate(
                                 context,
-                                initial: state.toDate,
+                                initial: toDate,
                                 onSelected: cubit.setToDate,
                               ),
                               icon: const Icon(Icons.date_range_outlined,
@@ -135,8 +173,7 @@ class _AttendanceReportView extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           ElevatedButton(
-                            onPressed: state.status ==
-                                    AttendanceReportStatus.loading
+                            onPressed: state is AttendanceReportLoading
                                 ? null
                                 : cubit.loadReport,
                             style: ElevatedButton.styleFrom(
@@ -167,16 +204,16 @@ class _AttendanceReportView extends StatelessWidget {
   }
 
   Widget _buildBody(AttendanceReportState state) {
-    if (state.status == AttendanceReportStatus.loading) {
+    if (state is AttendanceReportLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (state.status == AttendanceReportStatus.error) {
+    if (state is AttendanceReportError) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            state.errorMessage ?? AppStrings.failed,
+            state.errorMessage,
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: Color(0xFFDC2626),
@@ -188,10 +225,11 @@ class _AttendanceReportView extends StatelessWidget {
       );
     }
 
-    final report = state.report;
-    if (report == null) {
+    if (state is! AttendanceReportLoaded) {
       return Center(child: Text(AppStrings.noReportData));
     }
+
+    final report = state.report;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
@@ -381,12 +419,14 @@ class _DayCard extends StatelessWidget {
                 children: [
                   Text(
                     '${AppStrings.inTimeLabel}: ${day.inTime ?? '--'}',
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF334155)),
+                    style:
+                        const TextStyle(fontSize: 13, color: Color(0xFF334155)),
                   ),
                   const SizedBox(width: 16),
                   Text(
                     '${AppStrings.outTimeLabel}: ${day.outTime ?? '--'}',
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF334155)),
+                    style:
+                        const TextStyle(fontSize: 13, color: Color(0xFF334155)),
                   ),
                 ],
               ),
@@ -402,22 +442,26 @@ class _DayCard extends StatelessWidget {
                   if (day.totalWorkMinutes > 0)
                     Text(
                       '${AppStrings.totalWorkMinutes}: ${day.totalWorkMinutes}',
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      style: const TextStyle(
+                          fontSize: 12, color: Color(0xFF64748B)),
                     ),
                   if (day.latenessMinutes > 0)
                     Text(
                       '${AppStrings.latenessMinutes}: ${day.latenessMinutes}',
-                      style: const TextStyle(fontSize: 12, color: Color(0xFFD97706)),
+                      style: const TextStyle(
+                          fontSize: 12, color: Color(0xFFD97706)),
                     ),
                   if (day.earlyLeaveMinutes > 0)
                     Text(
                       '${AppStrings.earlyLeaveMinutes}: ${day.earlyLeaveMinutes}',
-                      style: const TextStyle(fontSize: 12, color: Color(0xFFD97706)),
+                      style: const TextStyle(
+                          fontSize: 12, color: Color(0xFFD97706)),
                     ),
                   if (day.overtimeMinutes > 0)
                     Text(
                       '${AppStrings.overtimeMinutes}: ${day.overtimeMinutes}',
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF7C3AED)),
+                      style: const TextStyle(
+                          fontSize: 12, color: Color(0xFF7C3AED)),
                     ),
                 ],
               ),

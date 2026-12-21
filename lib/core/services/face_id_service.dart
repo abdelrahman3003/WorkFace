@@ -9,6 +9,7 @@ import 'package:tflite_flutter/tflite_flutter.dart';
 
 import '../../features/home/models/employee_face.dart';
 import '../constants/app_strings.dart';
+import '../utils/repo_result.dart';
 
 class FaceIdService {
   static const threshold = 0.62;
@@ -53,6 +54,26 @@ class FaceIdService {
         .toList();
   }
 
+  Future<RepoResult<void>> initSafely(List<EmployeeFace> storedFaces) async {
+    try {
+      await initialize(storedFaces);
+      return const RepoResult.success(null);
+    } catch (error) {
+      return RepoResult.failure(error.toString());
+    }
+  }
+
+  Future<RepoResult<String?>> recognizeEmployeeId(XFile photo) async {
+    try {
+      final embedding = await createFaceId(photo);
+      return RepoResult.success(match(embedding));
+    } on StateError catch (error) {
+      return RepoResult.failure(error.message);
+    } catch (error) {
+      return RepoResult.failure(error.toString());
+    }
+  }
+
   Future<List<double>> createFaceId(XFile photo) async {
     final file = File(photo.path);
     try {
@@ -86,9 +107,7 @@ class FaceIdService {
       // 1. Distance / size validation
       final boxWidth = box.width;
       final boxHeight = box.height;
-      if (boxWidth < 90 ||
-          boxHeight < 90 ||
-          boxWidth < decoded.width * 0.18) {
+      if (boxWidth < 90 || boxHeight < 90 || boxWidth < decoded.width * 0.18) {
         throw StateError(AppStrings.faceTooFar);
       }
 
@@ -179,12 +198,10 @@ class FaceIdService {
     if (rollDegrees.abs() > 3.0 && rollDegrees.abs() <= 25.0) {
       // Crop a slightly larger square region first, rotate to level eyes, then crop tightly
       final paddedSide = side * 1.35;
-      final padLeft = (centerX - paddedSide / 2)
-          .clamp(0.0, decoded.width - 1.0)
-          .toInt();
-      final padTop = (centerY - paddedSide / 2)
-          .clamp(0.0, decoded.height - 1.0)
-          .toInt();
+      final padLeft =
+          (centerX - paddedSide / 2).clamp(0.0, decoded.width - 1.0).toInt();
+      final padTop =
+          (centerY - paddedSide / 2).clamp(0.0, decoded.height - 1.0).toInt();
       final padW =
           paddedSide.clamp(1.0, decoded.width - padLeft.toDouble()).toInt();
       final padH =
@@ -212,17 +229,16 @@ class FaceIdService {
       );
     }
 
-    final sqLeft =
-        (centerX - side / 2).clamp(0.0, decoded.width - 1.0).toInt();
-    final sqTop =
-        (centerY - side / 2).clamp(0.0, decoded.height - 1.0).toInt();
+    final sqLeft = (centerX - side / 2).clamp(0.0, decoded.width - 1.0).toInt();
+    final sqTop = (centerY - side / 2).clamp(0.0, decoded.height - 1.0).toInt();
     final maxSide = min(
       side,
       min(decoded.width - sqLeft.toDouble(), decoded.height - sqTop.toDouble()),
     ).toInt().clamp(1, min(decoded.width, decoded.height)).toInt();
 
     return img.copyResize(
-      img.copyCrop(decoded, x: sqLeft, y: sqTop, width: maxSide, height: maxSide),
+      img.copyCrop(decoded,
+          x: sqLeft, y: sqTop, width: maxSide, height: maxSide),
       width: _size,
       height: _size,
     );

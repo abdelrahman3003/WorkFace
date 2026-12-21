@@ -17,7 +17,8 @@ class EmployeeCache {
     final records = preferences.getStringList(_recordsKey);
     if (records != null && records.isNotEmpty) {
       employees = records
-          .map((item) => Employee.fromJson(jsonDecode(item) as Map<String, dynamic>))
+          .map((item) =>
+              Employee.fromJson(jsonDecode(item) as Map<String, dynamic>))
           .toList();
       return;
     }
@@ -35,7 +36,8 @@ class EmployeeCache {
     await preferences.setStringList(
       _key,
       employees
-          .expand((employee) => [employee.id, if (employee.code != null) employee.code!])
+          .expand((employee) =>
+              [employee.id, if (employee.code != null) employee.code!])
           .toSet()
           .toList(),
     );

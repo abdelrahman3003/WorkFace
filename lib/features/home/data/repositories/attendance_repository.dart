@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/networking/api_error_parser.dart';
+import '../../../../core/utils/repo_result.dart';
 import '../data_sources/employee_api_data_source.dart';
 import '../data_sources/local_attendance_data_source.dart';
 import '../models/attendance_report.dart';
@@ -32,17 +36,66 @@ class AttendanceRepository {
   final LocalAttendanceDataSource _local;
 
   static Future<void>? _activeSync;
+  Timer? _autoSyncTimer;
 
-  Future<AttendanceReport> getAttendanceReport({
-    required int employeeId,
+  void startAutoSync() {
+    _autoSyncTimer?.cancel();
+    _autoSyncTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => syncPendingPunches(),
+    );
+  }
+
+  void stopAutoSync() {
+    _autoSyncTimer?.cancel();
+    _autoSyncTimer = null;
+  }
+
+  Future<RepoResult<AttendanceReport>> getAttendanceReport({
+    required String employeeIdRaw,
     required DateTime fromDate,
     required DateTime toDate,
-  }) =>
-      _api.fetchAttendanceReport(
+  }) async {
+    try {
+      final employeeId = int.tryParse(employeeIdRaw);
+      if (employeeId == null) {
+        return RepoResult.failure(AppStrings.invalidEmployeeId);
+      }
+      if (toDate.isBefore(fromDate)) {
+        return RepoResult.failure(AppStrings.invalidDateRange);
+      }
+      if (toDate.difference(fromDate).inDays > 92) {
+        return RepoResult.failure(AppStrings.maxRange93Days);
+      }
+      final report = await _api.fetchAttendanceReport(
         employeeId: employeeId,
         fromDate: fromDate,
         toDate: toDate,
       );
+      return RepoResult.success(report);
+    } catch (error) {
+      return RepoResult.failure(
+        parseApiError(error, fallback: AppStrings.failed),
+      );
+    }
+  }
+
+  Future<RepoResult<PunchSubmissionResult>> submitAttendance({
+    required int employeeId,
+    required bool isCheckOut,
+    required DateTime timestamp,
+  }) async {
+    try {
+      final result = isCheckOut
+          ? await submitSignOut(employeeId: employeeId, timestamp: timestamp)
+          : await submitSignIn(employeeId: employeeId, timestamp: timestamp);
+      return RepoResult.success(result);
+    } catch (error) {
+      return RepoResult.failure(
+        parseApiError(error, fallback: AppStrings.failed),
+      );
+    }
+  }
 
   Future<PunchSubmissionResult> submitSignIn({
     required int employeeId,

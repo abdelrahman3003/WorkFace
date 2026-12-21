@@ -98,7 +98,8 @@ class EmployeeApiDataSource {
       if (embedding == null) continue;
       faces.add(EmployeeFace(
         employeeId: empId,
-        employeeUid: raw['employeeUID']?.toString() ?? raw['employeeUid']?.toString(),
+        employeeUid:
+            raw['employeeUID']?.toString() ?? raw['employeeUid']?.toString(),
         fingerprintUid: raw['uid']?.toString(),
         faceId: embedding,
       ));

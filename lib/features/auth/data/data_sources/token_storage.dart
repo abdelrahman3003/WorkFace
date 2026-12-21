@@ -10,7 +10,10 @@ class TokenStorage {
   static const _deviceIdKey = 'auth_device_id';
   final FlutterSecureStorage _storage;
 
-  Future<void> saveSession({required String token, required String username, required String deviceId}) async {
+  Future<void> saveSession(
+      {required String token,
+      required String username,
+      required String deviceId}) async {
     await _storage.write(key: _tokenKey, value: token);
     await _storage.write(key: _usernameKey, value: username);
     await _storage.write(key: _deviceIdKey, value: deviceId);
@@ -24,9 +27,13 @@ class TokenStorage {
     try {
       final parts = token.split('.');
       if (parts.length != 3) return true;
-      final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1])))) as Map<String, dynamic>;
+      final payload = jsonDecode(
+              utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))))
+          as Map<String, dynamic>;
       final expiry = (payload['exp'] as num?)?.toInt();
-      return expiry == null || DateTime.now().isBefore(DateTime.fromMillisecondsSinceEpoch(expiry * 1000));
+      return expiry == null ||
+          DateTime.now()
+              .isBefore(DateTime.fromMillisecondsSinceEpoch(expiry * 1000));
     } catch (_) {
       return false;
     }

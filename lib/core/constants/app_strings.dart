@@ -11,7 +11,8 @@ class AppStrings {
   static String get username => 'username'.tr();
   static String get password => 'password'.tr();
   static String get loginFailed => 'login_failed'.tr();
-  static String get usernamePasswordRequired => 'username_password_required'.tr();
+  static String get usernamePasswordRequired =>
+      'username_password_required'.tr();
   static String get tokenMissing => 'token_missing'.tr();
   static String get connectionError => 'connection_error'.tr();
 
@@ -19,10 +20,13 @@ class AppStrings {
   static String get attendanceDescription => 'attendance_description'.tr();
   static String get attendance => 'attendance'.tr();
   static String get registerFaceId => 'register_face_id'.tr();
-  static String get attendanceScanInstruction => 'attendance_scan_instruction'.tr();
+  static String get attendanceScanInstruction =>
+      'attendance_scan_instruction'.tr();
   static String get cameraUnavailable => 'camera_unavailable'.tr();
-  static String get faceInitializationFailed => 'face_initialization_failed'.tr();
-  static String get cameraInitializationFailed => 'camera_initialization_failed'.tr();
+  static String get faceInitializationFailed =>
+      'face_initialization_failed'.tr();
+  static String get cameraInitializationFailed =>
+      'camera_initialization_failed'.tr();
   static String get faceNotRecognized => 'face_not_recognized'.tr();
   static String get attendanceSuccess => 'attendance_success'.tr();
   static String get checkInSuccess => 'check_in_success'.tr();
@@ -44,21 +48,25 @@ class AppStrings {
   static String get employeesList => 'employees_list'.tr();
   static String get noEmployeesFound => 'no_employees_found'.tr();
   static String get employeeNotFound => 'employee_not_found'.tr();
-  static String get employeeAlreadyHasFaceId => 'employee_already_has_face_id'.tr();
+  static String get employeeAlreadyHasFaceId =>
+      'employee_already_has_face_id'.tr();
   static String get continueText => 'continue_text'.tr();
   static String get captureFaceId => 'capture_face_id'.tr();
   static String get faceIdRegistered => 'face_id_registered'.tr();
   static String get faceAlreadyRegistered => 'face_already_registered'.tr();
   static String get invalidEmployeeId => 'invalid_employee_id'.tr();
   static String get registrationComplete => 'registration_complete'.tr();
-  static String get faceRegistrationSuccessTitle => 'face_registration_success_title'.tr();
-  static String get faceRegistrationSuccessMessage => 'face_registration_success_message'.tr();
+  static String get faceRegistrationSuccessTitle =>
+      'face_registration_success_title'.tr();
+  static String get faceRegistrationSuccessMessage =>
+      'face_registration_success_message'.tr();
   static String get checkIn => 'check_in'.tr();
   static String get goToAttendance => 'go_to_attendance'.tr();
   static String get registrationFailed => 'registration_failed'.tr();
   static String get saving => 'saving'.tr();
 
-  static String get faceServiceNotInitialized => 'face_service_not_initialized'.tr();
+  static String get faceServiceNotInitialized =>
+      'face_service_not_initialized'.tr();
   static String get noFaceDetected => 'no_face_detected'.tr();
   static String get oneFaceRequired => 'one_face_required'.tr();
   static String get unableToDecodeImage => 'unable_to_decode_image'.tr();
@@ -89,7 +97,8 @@ class AppStrings {
   static String get maxRange93Days => 'max_range_93_days'.tr();
   static String get noReportData => 'no_report_data'.tr();
   static String get deleteFingerprint => 'delete_fingerprint'.tr();
-  static String get deleteFingerprintConfirm => 'delete_fingerprint_confirm'.tr();
+  static String get deleteFingerprintConfirm =>
+      'delete_fingerprint_confirm'.tr();
   static String get fingerprintDeleted => 'fingerprint_deleted'.tr();
   static String get delete => 'delete'.tr();
   static String get deleting => 'deleting'.tr();

@@ -4,10 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'core/constants/app_strings.dart';
-import 'core/services/dio_client.dart';
-import 'features/auth/data/data_sources/auth_api_data_source.dart';
-import 'features/auth/data/data_sources/token_storage.dart';
-import 'features/auth/data/repositories/auth_repository.dart';
+import 'core/di/service_locator.dart';
 import 'features/auth/presentation/cubit/auth_cubit.dart';
 import 'features/auth/presentation/pages/sign_in_page.dart';
 import 'features/home/presentation/pages/home_page.dart';
@@ -15,13 +12,10 @@ import 'features/home/presentation/pages/home_page.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
+  setupServiceLocator();
 
   final cameras = await availableCameras();
-  final dio = DioClient().dio;
-  final repository = AuthRepository(
-    api: AuthApiDataSource(dio: dio, tokenStorage: TokenStorage()),
-  );
-  final authCubit = AuthCubit(repository);
+  final authCubit = sl<AuthCubit>();
   await authCubit.restoreSession();
 
   runApp(
@@ -52,16 +46,8 @@ class App extends StatelessWidget {
         home: BlocProvider.value(
           value: authCubit,
           child: authCubit.state.isAuthenticated
-              ? _AuthenticatedHome(cameras: cameras)
+              ? HomePage(cameras: cameras)
               : SignInPage(cameras: cameras),
         ),
       );
-}
-
-class _AuthenticatedHome extends StatelessWidget {
-  const _AuthenticatedHome({required this.cameras});
-  final List<CameraDescription> cameras;
-
-  @override
-  Widget build(BuildContext context) => HomePage(cameras: cameras);
 }

@@ -6,8 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/di/service_locator.dart';
 import '../../data/models/employee.dart';
-import '../cubit/sign_up_cubit.dart';
+import '../cubit/sign_up/sign_up_cubit.dart';
 import 'attendance_report_page.dart';
 import 'face_registration_page.dart';
 
@@ -21,7 +22,7 @@ class SignUpPage extends StatefulWidget {
 
 class _SignUpPageState extends State<SignUpPage> {
   final _employeeId = TextEditingController();
-  final SignUpCubit _cubit = SignUpCubit();
+  final SignUpCubit _cubit = sl<SignUpCubit>();
   List<Employee> _employees = const [];
   Set<String> _registeredEmployeeIds = const {};
   bool _loadingList = true;
@@ -52,8 +53,7 @@ class _SignUpPageState extends State<SignUpPage> {
     final faces = results[1] as List;
     setState(() {
       _employees = employees;
-      _registeredEmployeeIds =
-          faces.map((f) => f.employeeId as String).toSet();
+      _registeredEmployeeIds = faces.map((f) => f.employeeId as String).toSet();
       _loadingList = false;
     });
   }
@@ -169,10 +169,10 @@ class _SignUpPageState extends State<SignUpPage> {
         value: _cubit,
         child: BlocListener<SignUpCubit, SignUpState>(
           listener: (context, state) {
-            if (state.status == SignUpStatus.failure && state.message != null) {
+            if (state is SignUpFailure) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(state.message!),
+                  content: Text(state.message),
                   backgroundColor: const Color(0xFFDC2626),
                 ),
               );
@@ -180,7 +180,7 @@ class _SignUpPageState extends State<SignUpPage> {
           },
           child: BlocBuilder<SignUpCubit, SignUpState>(
             builder: (context, state) {
-              final isValidating = state.status == SignUpStatus.validating;
+              final isValidating = state is SignUpValidating;
               return Scaffold(
                 backgroundColor: const Color(0xFFF6F8FA),
                 appBar: AppBar(
@@ -331,7 +331,6 @@ class _SignUpPageState extends State<SignUpPage> {
       );
 }
 
-
 class _SwipeableEmployeeCard extends StatefulWidget {
   const _SwipeableEmployeeCard({
     required this.child,
@@ -413,8 +412,8 @@ class _SwipeableEmployeeCardState extends State<_SwipeableEmployeeCard> {
               onHorizontalDragUpdate: (details) {
                 setState(() {
                   if (isRtl) {
-                    _dragOffset =
-                        (_dragOffset + details.delta.dx).clamp(0.0, actionWidth);
+                    _dragOffset = (_dragOffset + details.delta.dx)
+                        .clamp(0.0, actionWidth);
                   } else {
                     _dragOffset = (_dragOffset + details.delta.dx)
                         .clamp(-actionWidth, 0.0);

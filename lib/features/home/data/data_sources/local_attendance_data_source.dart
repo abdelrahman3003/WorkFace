@@ -12,7 +12,8 @@ class LocalAttendanceDataSource {
   static const _pendingKey = 'pending_offline_punches';
   final SharedPreferences? _preferences;
 
-  Future<void> save({required String employeeId, required String action}) async {
+  Future<void> save(
+      {required String employeeId, required String action}) async {
     final preferences = _preferences ?? await SharedPreferences.getInstance();
     final records = preferences.getStringList(_key) ?? <String>[];
     records.add(jsonEncode({
@@ -45,7 +46,8 @@ class LocalAttendanceDataSource {
     final preferences = _preferences ?? await SharedPreferences.getInstance();
     final raw = preferences.getStringList(_pendingKey) ?? const <String>[];
     final items = raw
-        .map((e) => PendingPunch.fromJson(jsonDecode(e) as Map<String, dynamic>))
+        .map(
+            (e) => PendingPunch.fromJson(jsonDecode(e) as Map<String, dynamic>))
         .toList()
       ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
     return items;

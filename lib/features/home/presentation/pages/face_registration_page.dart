@@ -4,9 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/di/service_locator.dart';
 import '../../../../core/services/face_id_service.dart';
 import '../../data/models/employee.dart';
-import '../cubit/sign_up_cubit.dart';
+import '../cubit/sign_up/sign_up_cubit.dart';
 
 class FaceRegistrationPage extends StatefulWidget {
   const FaceRegistrationPage({
@@ -23,7 +24,7 @@ class FaceRegistrationPage extends StatefulWidget {
 }
 
 class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
-  final SignUpCubit _cubit = SignUpCubit();
+  final SignUpCubit _cubit = sl<SignUpCubit>();
   final FaceIdService _faceService = FaceIdService();
   CameraController? _camera;
 
@@ -216,13 +217,12 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
       value: _cubit,
       child: BlocListener<SignUpCubit, SignUpState>(
         listener: (context, state) {
-          if (state.status == SignUpStatus.success) {
+          if (state is SignUpSuccess) {
             _showSuccessDialog();
-          } else if (state.status == SignUpStatus.failure &&
-              state.message != null) {
+          } else if (state is SignUpFailure) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(state.message!),
+                content: Text(state.message),
                 backgroundColor: const Color(0xFFDC2626),
               ),
             );
@@ -230,8 +230,11 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
         },
         child: BlocBuilder<SignUpCubit, SignUpState>(
           builder: (context, state) {
-            final isSaving = state.status == SignUpStatus.saving;
-            final isFailed = state.status == SignUpStatus.failure;
+            final isSaving = state is SignUpSaving;
+            final isFailed = state is SignUpFailure;
+            final statusMessage = state is SignUpCapturing
+                ? state.message
+                : AppStrings.captureFaceId;
 
             return Scaffold(
               backgroundColor: const Color(0xFFF6F8FA),
@@ -297,8 +300,8 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
                                         child: FittedBox(
                                           fit: BoxFit.cover,
                                           child: SizedBox(
-                                            width: _camera!
-                                                    .value.previewSize?.height ??
+                                            width: _camera!.value.previewSize
+                                                    ?.height ??
                                                 1,
                                             height: _camera!
                                                     .value.previewSize?.width ??
@@ -362,7 +365,7 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
                               )
                             else
                               Text(
-                                state.message ?? AppStrings.captureFaceId,
+                                statusMessage,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   color: Color(0xFF0D9488),

@@ -1,13 +1,15 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/constants/app_strings.dart';
-import '../../../../core/utils/api_error_parser.dart';
 import '../../data/repositories/auth_repository.dart';
 
 enum AuthStatus { idle, loading, success, failure }
 
 class AuthState {
-  const AuthState({this.status = AuthStatus.idle, this.message, this.isAuthenticated = false});
+  const AuthState({
+    this.status = AuthStatus.idle,
+    this.message,
+    this.isAuthenticated = false,
+  });
 
   final AuthStatus status;
   final String? message;
@@ -21,7 +23,10 @@ class AuthCubit extends Cubit<AuthState> {
 
   Future<void> restoreSession() async {
     final valid = await _repository.hasValidSession();
-    emit(AuthState(status: valid ? AuthStatus.success : AuthStatus.idle, isAuthenticated: valid));
+    emit(AuthState(
+      status: valid ? AuthStatus.success : AuthStatus.idle,
+      isAuthenticated: valid,
+    ));
   }
 
   Future<void> login({
@@ -30,18 +35,15 @@ class AuthCubit extends Cubit<AuthState> {
     required String deviceId,
   }) async {
     emit(const AuthState(status: AuthStatus.loading));
-    try {
-      if (username.trim().isEmpty || password.isEmpty) {
-        throw FormatException(AppStrings.usernamePasswordRequired);
-      }
-      await _repository.login(username: username, password: password, deviceId: deviceId);
+    final result = await _repository.login(
+      username: username,
+      password: password,
+      deviceId: deviceId,
+    );
+    if (result.isSuccess) {
       emit(const AuthState(status: AuthStatus.success, isAuthenticated: true));
-    } catch (error) {
-      emit(AuthState(
-        status: AuthStatus.failure,
-        message: parseApiError(error, fallback: AppStrings.loginFailed),
-      ));
+    } else {
+      emit(AuthState(status: AuthStatus.failure, message: result.error));
     }
   }
-
 }
